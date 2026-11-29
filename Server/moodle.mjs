@@ -81,13 +81,15 @@ export class MoodleSession {
     body.set('username', this.username);
     body.set('password', this.password);
     const result = await this.page(target, body);
-    if (result.url.origin !== moodle || result.url.pathname === loginPath) throw new Error('EducaAnd no confirmó el inicio de sesión.');
+    // CAS may finish on Moodle's login page with an intermediate confirmation.
+    // The authenticated calendar is checked next using the same cookie jar.
+    if (result.url.origin !== moodle) throw new Error('EducaAnd no confirmó el inicio de sesión.');
     return result;
   }
 
   async authenticate() {
     let page = await this.signIn();
-    if (!page.$('a[href*="/login/logout.php"]').length) {
+    if (page.url.pathname === loginPath || !page.$('a[href*="/login/logout.php"]').length) {
       page = await this.page(moodle + calendarPath + '?view=month');
       if (page.url.pathname !== calendarPath || !page.$('a[href*="/login/logout.php"]').length) {
         throw new Error('No se pudo verificar la sesión activa de Moodle.');
