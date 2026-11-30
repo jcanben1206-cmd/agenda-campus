@@ -7,6 +7,7 @@
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Agenda Campus</title>
 <script>
+document.documentElement.classList.add('starting');
 const lightThemeColor = document.getElementById('theme-color').content;
 const darkThemeColor = '#080f20';
 try {
@@ -148,7 +149,18 @@ try {
   .session-notice { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; padding: .75rem; border-radius: .75rem; background: var(--control); }
   .session-notice p { margin: 0; }
   dialog { width: min(30rem, calc(100% - 1.5rem)); padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; color: var(--text); background: var(--surface); }
-  dialog::backdrop { background: var(--backdrop); }
+  .starting body { visibility: hidden; }
+  #resume-dialog {
+    padding: clamp(1.4rem, 5vw, 2.4rem); border-radius: 1.5rem;
+    box-shadow: 0 1.5rem 5rem rgb(12 21 48 / 18%);
+    max-height: calc(100dvh - 2rem); overflow-y: auto;
+  }
+  dialog::backdrop {
+    background: var(--backdrop);
+    background: color-mix(in srgb, var(--page) 48%, transparent);
+    -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+  }
+  html:has(dialog[open]) { overflow: hidden; }
   @media (max-width: 42rem) {
     html { scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
     body {
@@ -207,7 +219,7 @@ try {
   <button type="button" class="primary" id="resume-moodle">Iniciar sesión</button>
 </aside>
 <dialog id="resume-dialog" aria-labelledby="resume-title">
-  <div class="bar"><h2 id="resume-title">Volver a iniciar sesión</h2><button type="button" id="close-resume">Cerrar</button></div>
+  <div class="bar"><h2 id="resume-title">Iniciar sesión</h2><button type="button" id="close-resume">Cerrar</button></div>
   <div id="resume-fields"></div>
 </dialog>
 <nav aria-label="Secciones">
@@ -1367,6 +1379,7 @@ function endMoodleSession(text, forget = false) {
   get('sync-tasks').hidden = true;
   get('account-status').textContent = '';
   get('moodle-sync').textContent = 'Entra con tu cuenta de Moodle para sincronizar el calendario.';
+  if (!resumeDialog.open) openLoginDialog();
   loginMessage(text);
   if (rememberedAccount) restorePrivateCalendar();
   if (!forget) resumeDeviceLogin();
@@ -1442,12 +1455,13 @@ async function resumeDeviceLogin() {
     loginForm.requestSubmit(loginForm.querySelector('button[type="submit"]'));
   } catch {} finally { submittingSavedLogin = false; }
 }
-get('resume-moodle').addEventListener('click', () => {
+function openLoginDialog() {
   get('resume-fields').append(loginForm, loginStatus);
   loginMessage('');
   resumeDialog.showModal();
   get('moodle-username').focus();
-});
+}
+get('resume-moodle').addEventListener('click', openLoginDialog);
 get('close-resume').addEventListener('click', () => resumeDialog.close());
 resumeDialog.addEventListener('close', () => {
   cancelCredentialRequest();
@@ -1825,6 +1839,8 @@ function openAccountLink() {
   }
 }
 openAccountLink();
+if (!activeAccount && !privatePassword) openLoginDialog();
+document.documentElement.classList.remove('starting');
 window.addEventListener('hashchange', openAccountLink);
 resumeDeviceLogin();
 document.addEventListener('visibilitychange', () => {
