@@ -190,6 +190,64 @@ systemDark.addEventListener('change', applyTheme);
     -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
   }
   html:has(dialog[open]) { overflow: hidden; }
+  html {
+    min-height: 100%;
+    background-image: radial-gradient(ellipse at 85% 0%, color-mix(in srgb, var(--blue) 8%, transparent), transparent 55%);
+    background-repeat: no-repeat;
+  }
+  body { max-width: 80rem; }
+  header { letter-spacing: -.025em; }
+  .logo {
+    border-radius: .7rem; font-size: .9rem; letter-spacing: -.07em;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text) 18%, transparent);
+  }
+  .hero, .login-brand {
+    position: relative; isolation: isolate; overflow: hidden;
+    background: linear-gradient(110deg, var(--surface), var(--control));
+  }
+  .hero {
+    display: grid; align-content: center; gap: .35rem; padding: clamp(1.15rem, 3vw, 2.4rem);
+    border: 1px solid var(--line); border-radius: 1.15rem; margin-top: 1rem;
+  }
+  .hero h1 { font-family: Georgia, ui-serif, serif; font-weight: 500; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.08; }
+  .hero::after, .login-brand::after {
+    content: ""; pointer-events: none; position: absolute; z-index: -1;
+    right: -2rem; top: -3rem; width: 34%; height: 190%; transform: rotate(-18deg);
+    border-radius: 1rem; border: 1px solid var(--line);
+    background: repeating-linear-gradient(to bottom, transparent 0 .94rem, var(--line) .94rem 1rem);
+    box-shadow: -.55rem .5rem 0 var(--soft), -.6rem .5rem 0 var(--line);
+    mask-image: linear-gradient(to right, transparent, black 45%); opacity: .8;
+  }
+  .hero > * { max-width: 78%; }
+  .login-brand {
+    display: flex; gap: .6rem; align-items: center; margin-bottom: 1.2rem; padding: .8rem 1rem;
+    border-radius: .8rem; color: var(--control-text); font-weight: 700;
+  }
+  #resume-dialog .bar { flex-wrap: nowrap; justify-content: space-between; }
+  #resume-dialog .bar h2 { flex: 1; }
+  #close-resume { background: transparent; color: var(--muted); font-weight: 500; }
+  #resume-dialog form > .summary { margin: 0; font-size: .9rem; }
+  #resume-dialog form > .primary { min-height: 48px; }
+  .panel { box-shadow: 0 .55rem 1.8rem -.9rem color-mix(in srgb, var(--text) 20%, transparent); }
+  nav { position: relative; }
+  nav button { position: relative; }
+  nav button[aria-current="page"] { background: var(--surface); box-shadow: 0 1px 5px color-mix(in srgb, var(--text) 15%, transparent); }
+  nav button[aria-current="page"]::after {
+    content: ""; position: absolute; inset: auto 30% 3px; height: 2px; border-radius: 1rem; background: var(--blue);
+    animation: underline-in 180ms ease-out both;
+  }
+  .weekday { font-weight: 650; }
+  .calendar button[aria-current="date"] { outline: 1px solid var(--blue); outline-offset: -2px; }
+  .calendar button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+  #resume-dialog[open] { animation: dialog-in 240ms cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes dialog-in {
+    from { opacity: .5; transform: translateY(.5rem) scale(.99); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes underline-in { from { transform: scaleX(.35); } to { transform: scaleX(1); } }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .calendar button:hover, button.primary:hover { transform: translateY(-1px); }
+  }
   @media (max-width: 42rem) {
     html { scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
     body {
@@ -248,6 +306,7 @@ systemDark.addEventListener('change', applyTheme);
   <button type="button" class="primary" id="resume-moodle">Iniciar sesión</button>
 </aside>
 <dialog id="resume-dialog" aria-labelledby="resume-title">
+  <div class="login-brand"><span class="logo" aria-hidden="true">AC</span> Agenda Campus</div>
   <div class="bar"><h2 id="resume-title">Iniciar sesión</h2><button type="button" id="close-resume">Cerrar</button></div>
   <div id="resume-fields"></div>
 </dialog>
@@ -1039,6 +1098,7 @@ function renderCalendar(all) {
     eventDays.get(key).push(item);
   }
   const total = new Date(year, index + 1, 0).getDate();
+  const todayKey = dateKey(new Date());
   for (let day = 1; day <= total; day++) {
     const date = new Date(year, index, day);
     const dayKey = dateKey(date);
@@ -1046,6 +1106,7 @@ function renderCalendar(all) {
     const button = nodes('button', day);
     button.type = 'button';
     button.dataset.date = dayKey;
+    if (dayKey === todayKey) button.setAttribute('aria-current', 'date');
     const count = dayItems.length;
     button.setAttribute('aria-label', [fullDate.format(date), ...dayItems.map(item =>
       item.assignmentId ? item.title + ' (' + taskBadge(item).label + ')' : item.title)].join(', '));
