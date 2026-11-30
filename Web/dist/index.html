@@ -357,7 +357,7 @@ try {
           <p id="rest-status" role="status"></p>
         </div>
       </details>
-      <details class="date-group">
+      <details class="date-group" hidden>
         <summary>Sincronización e importación de Moodle</summary>
         <div class="moodle-settings">
           <p class="summary" id="moodle-sync" role="status">Abre el calendario mensual de Moodle en Chrome para consultar tus eventos.</p>
@@ -1018,7 +1018,6 @@ function upcomingEnd(today, weekly) {
 
 function render() {
   const current = new Date();
-  get('rest-settings').hidden = !window.isSecureContext || location.protocol === 'file:';
   const otherConnection = Boolean(privateServer || rememberedAccount || activeAccount);
   get('rest-account-note').hidden = !otherConnection;
   get('rest-token').disabled = otherConnection || Boolean(restRead);
@@ -1045,7 +1044,7 @@ function render() {
   const received = restTasks !== null || moodleLoaded || syncedMonths.size > 0;
   let taskSource = 'Pulsa Entrar con Moodle para ver tus entregas.';
   if (restTasks !== null) {
-    taskSource = 'Tareas consultadas por API. Puedes actualizarlas desde Ajustes → Consultar tareas por API.';
+    taskSource = 'Tareas consultadas en Moodle.';
   } else if (!activeAccount && rememberedAccount) {
     taskSource = 'Pulsa Iniciar sesión en el aviso superior para volver a actualizar tus entregas.';
   } else if (privateServer && !privatePassword) {
@@ -1620,13 +1619,6 @@ if (localEducaAnd || location.origin === 'http://127.0.0.1:8765' ||
     get('sync-now').click();
   });
   get('sync-now').addEventListener('click', () => {
-    if (restTasks !== null) {
-      document.querySelector('nav button[data-page="settings"]').click();
-      get('rest-settings').open = true;
-      get('rest-token').focus();
-      get('task-sync-status').hidden = true;
-      return;
-    }
     if (privateServer) {
       queryPrivateServer();
       return;
