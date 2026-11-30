@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" id="theme-color" content="#f6f3eb">
 <link rel="manifest" href="./manifest.webmanifest">
@@ -14,8 +15,8 @@ function readPreference(key, fallback) {
 }
 const themeColors = { light: '#f6f3eb', dark: '#080f20', forest: '#edf4ed', lavender: '#f2eff9', clay: '#faf1e9' };
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
-let chosenTheme = readPreference('theme', 'light');
-if (chosenTheme !== 'system' && !Object.hasOwn(themeColors, chosenTheme)) chosenTheme = 'light';
+let chosenTheme = readPreference('theme', 'system');
+if (chosenTheme !== 'system' && !Object.hasOwn(themeColors, chosenTheme)) chosenTheme = 'system';
 function applyTheme() {
   const palette = chosenTheme === 'system' ? (systemDark.matches ? 'dark' : 'light') : chosenTheme;
   document.documentElement.dataset.theme = palette;
@@ -364,9 +365,6 @@ systemDark.addEventListener('change', applyTheme);
       <label class="preference-row">Inicio de la semana
         <select id="week-start"><option value="1">Lunes</option><option value="0">Domingo</option></select>
       </label>
-      <label class="preference-row">Hora habitual de los exámenes
-        <input type="time" id="exam-time" required value="09:00">
-      </label>
     </div>
     <section class="account-settings" id="cuenta-moodle" aria-labelledby="account-title">
       <h2 id="account-title">Cuenta de Moodle Sevilla</h2>
@@ -705,7 +703,7 @@ for (const option of document.querySelectorAll('input[name="theme"]')) {
     savePreference('theme', chosenTheme);
   });
 }
-for (const id of ['text-size', 'start-page', 'week-start', 'exam-time']) {
+for (const id of ['text-size', 'start-page', 'week-start']) {
   const control = get(id);
   const fallback = control.value;
   control.value = readPreference(id, fallback);
@@ -1844,7 +1842,6 @@ function toggleForm(open) {
   get('exam-form').hidden = !open;
   get('add').setAttribute('aria-expanded', String(open));
   if (open) {
-    get('time').value = get('exam-time').value;
     if (!get('date').value) get('date').value = dateKey(new Date());
     get('title').focus();
   } else {
