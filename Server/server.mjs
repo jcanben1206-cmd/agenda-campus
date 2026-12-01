@@ -4,8 +4,13 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypt
 import { loginFailure, MoodleLoginRequired, MoodleSession } from './moodle.mjs';
 import { isScheduledRequest, moodleBackground } from './background.mjs';
 import { syncExams, validExamChanges } from './exams.mjs';
+import { CalendarError, moodleAccountKey, prepareSharedCalendars, sharedCalendars } from './shared-calendars.mjs';
 
 const local = process.argv.includes('--local');
+if (!local) prepareSharedCalendars().then(
+  () => console.info('Agendas compartidas: almacenamiento preparado.'),
+  () => console.warn('Agendas compartidas: almacenamiento pendiente. Se reintentará al abrir una agenda.')
+);
 const localOrigin = 'http://127.0.0.1:8772';
 const { AGENDA_ACCESS_KEY, MOODLE_USERNAME, MOODLE_PASSWORD } = process.env;
 const agendaOrigin = local ? localOrigin : process.env.AGENDA_ORIGIN;
@@ -107,7 +112,8 @@ async function login(request, response) {
   activeLogins++;
   try {
     await session.moodle.authenticate();
-    session.examOwner = hash('moodle-sevilla:' + entry.username.toLowerCase()).toString('hex');
+    session.username = entry.username;
+    session.examOwner = moodleAccountKey(entry.username);
     const token = randomBytes(32).toString('base64url');
     session.backgroundOwner = !local && entry.username.toLowerCase() === MOODLE_USERNAME.trim().toLowerCase();
     session.expires = Date.now() + (entry.remember ? 30 * 86400000 : sessionLifetime);
@@ -170,7 +176,7 @@ createServer(async (request, response) => {
     }
   }
   if (!['/api/calendar', '/api/sync', '/api/auto-sync', '/api/login', '/api/logout', '/api/exams',
-    '/api/background/key', '/api/background/subscribe'].includes(url)) {
+    '/api/shared-calendars', '/api/background/key', '/api/background/subscribe'].includes(url)) {
     return send(response, 404, { error: 'Ruta desconocida.' });
   }
   if (headers.origin !== agendaOrigin && !(local && method === 'GET' && !headers.origin)) return send(response, 403, { error: 'Origen no autorizado.' });
@@ -192,6 +198,18 @@ createServer(async (request, response) => {
   const isOwner = !local && timingSafeEqual(supplied, digest);
   prune(Date.now());
   const account = accounts.get(accountKey);
+  if (url === '/api/shared-calendars') {
+    if (!account) return send(response, 401, { error: 'Entra con Moodle para usar los calendarios conjuntos.' });
+    if (method !== 'POST') return send(response, 405, { error: 'Método no permitido.' });
+    try {
+      const input = await readJson(request, 4096);
+      if (!input) return send(response, 400, { error: 'Solicitud no válida.' });
+      return send(response, 200, await sharedCalendars(account.examOwner, account.username, input));
+    } catch (error) {
+      return send(response, error instanceof CalendarError ? error.status : 503,
+        { error: error instanceof CalendarError ? error.message : 'No se pudo conectar con los calendarios conjuntos.' });
+    }
+  }
   if (url === '/api/exams') {
     if (!account) return send(response, 401, { error: 'Inicia sesión en EducaAnd para sincronizar tus exámenes.' });
     if (method !== 'POST') return send(response, 405, { error: 'Método no permitido.' });

@@ -370,6 +370,31 @@ systemDark.addEventListener('change', applyTheme);
         <ul id="day-list"></ul>
       </section>
     </div>
+    <details class="date-group" id="shared-section" open>
+      <summary>Agendas compartidas</summary>
+      <button type="button" id="shared-login">Entrar con Moodle para compartir una agenda</button>
+      <div id="shared-controls" hidden>
+        <form id="shared-create">
+          <label>Nombre de la nueva agenda <input placeholder="Por ejemplo, Exámenes" name="title" maxlength="100" required></label>
+          <button>Crear agenda</button>
+        </form>
+        <ul id="shared-invitations" aria-label="Invitaciones pendientes"></ul>
+        <div id="shared-editor" hidden>
+          <label>Agenda compartida <select id="shared-choice"></select></label>
+          <form id="shared-invite">
+            <label>Usuario de EducaAnd de tu amigo <input name="username" maxlength="254" autocapitalize="none" spellcheck="false" required></label>
+            <button>Invitar</button>
+          </form>
+          <form id="shared-event">
+            <label>Examen o actividad <input placeholder="Por ejemplo, Examen de Historia" name="title" maxlength="100" required></label>
+            <label>Fecha y hora <input name="date" type="datetime-local" required></label>
+            <button>Añadir a la agenda</button>
+          </form>
+          <ul id="shared-items" aria-label="Actividades de la agenda seleccionada"></ul>
+        </div>
+      </div>
+      <p class="summary" id="shared-status" role="status"></p>
+    </details>
     <div class="calendar-footer">
       <div id="moodle-groups" hidden>
         <details class="date-group" open>
@@ -511,6 +536,9 @@ const rememberedAccountKey = 'agenda-campus-remembered-calendar';
 const rememberedUsernamePrefix = 'agenda-campus-moodle-username:';
 let accountMode;
 let activeAccount;
+let sharedGroups = [];
+let sharedRevision = 0;
+let sharedSaving = false;
 let rememberedAccount;
 let privateServer;
 let privatePassword;
@@ -1071,7 +1099,7 @@ function entries(id, items, empty, { allowDelete = false, newestFirst = false } 
     } else if (item.kind === 'moodle') {
       row.append(nodes('span', 'Moodle', 'status'));
     } else {
-      row.append(nodes('span', 'Examen', 'status'));
+      row.append(nodes('span', item.kind === 'shared' ? 'Compartido' : 'Examen', 'status'));
     }
     list.append(row);
   }
@@ -1126,6 +1154,121 @@ function renderCalendar(all) {
   get('selected-date').textContent = fullDate.format(selected);
   entries('day-list', eventDays.get(dateKey(selected)) || [], 'Sin actividades para este día.');
 }
+
+function drawShared() {
+  get('shared-login').hidden = Boolean(activeAccount);
+  get('shared-controls').hidden = !activeAccount;
+  const choice = get('shared-choice');
+  const selectedId = choice.value;
+  choice.replaceChildren();
+  const invitations = get('shared-invitations');
+  invitations.replaceChildren();
+  for (const group of sharedGroups) {
+    if (group.joined) {
+      choice.add(new Option(group.title + ' · ' + group.creator, group.id));
+      continue;
+    }
+    const row = nodes('li', '');
+    row.append(nodes('span', group.creator + ' te invita a «' + group.title + '».'));
+    for (const [action, label] of [['accept','Aceptar'], ['decline','Rechazar']]) {
+      const button = nodes('button', label);
+      button.type = 'button';
+      button.onclick = () => saveShared({ action, id: group.id });
+      row.append(button);
+    }
+    invitations.append(row);
+  }
+  if (sharedGroups.some(group => group.joined && group.id === selectedId)) choice.value = selectedId;
+  get('shared-editor').hidden = !choice.value;
+  showSharedAgenda();
+}
+
+function showSharedAgenda() {
+  const agenda = sharedGroups.find(group => group.id === get('shared-choice').value);
+  get('shared-invite').hidden = !agenda?.owner;
+  entries('shared-items', agenda ? agenda.events.map(sharedEntry) : [], 'Todavía no hay actividades en esta agenda.');
+}
+
+function sharedEntry(event) {
+  return { title: event.title, date: new Date(event.date), kind: 'shared' };
+}
+
+async function sharedRequest(account, input) {
+  const response = await fetch(publicMoodleServer + '/api/shared-calendars', {
+    method: 'POST', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(30000),
+    headers: { Authorization: 'Bearer ' + account.token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(input)
+  });
+  if (response.status === 401 && activeAccount === account) endMoodleSession('Vuelve a entrar para ver tus agendas compartidas.');
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+
+async function refreshShared(preferredId) {
+  const account = activeAccount;
+  if (!account || sharedSaving) return;
+  const revision = ++sharedRevision;
+  try {
+    const data = await sharedRequest(account, { action: 'list' });
+    if (revision !== sharedRevision || account !== activeAccount) return;
+    sharedGroups = data.calendars;
+    drawShared();
+    if (preferredId && sharedGroups.some(group => group.joined && group.id === preferredId)) {
+      get('shared-choice').value = preferredId;
+      showSharedAgenda();
+    }
+    if (get('shared-status').dataset.failed) sharedMessage('');
+    render();
+  } catch {
+    if (revision === sharedRevision && account === activeAccount) sharedMessage('No se pudieron cargar las agendas compartidas. Comprueba la conexión.', true);
+  }
+}
+
+function sharedMessage(message, failed = false) {
+  get('shared-status').textContent = message;
+  if (failed) get('shared-status').dataset.failed = 'true';
+  else delete get('shared-status').dataset.failed;
+}
+
+async function saveShared(input, form) {
+  const account = activeAccount;
+  if (!account || sharedSaving) return;
+  sharedSaving = true;
+  sharedRevision++;
+  get('shared-controls').inert = true;
+  sharedMessage('Guardando…');
+  let preferredId;
+  try {
+    const result = await sharedRequest(account, input);
+    if (activeAccount !== account) return;
+    preferredId = result.id || input.id;
+    form?.reset();
+    sharedMessage({ create: 'Agenda creada. Ya puedes invitar a tus amigos.', invite: 'Invitación enviada.',
+      accept: 'Te has unido a la agenda.', decline: 'Invitación rechazada.', event: 'Evento compartido.' }[input.action]);
+  } catch (error) {
+    if (account === activeAccount) sharedMessage(error.message || 'No se pudo guardar.');
+  } finally {
+    if (account === activeAccount) {
+      sharedSaving = false;
+      get('shared-controls').inert = false;
+      refreshShared(preferredId);
+    }
+  }
+}
+
+get('shared-login').onclick = () => openLoginDialog();
+get('shared-choice').onchange = showSharedAgenda;
+for (const action of ['create', 'invite', 'event']) {
+  const form = get('shared-' + action);
+  form.onsubmit = event => {
+    event.preventDefault();
+    const input = { ...Object.fromEntries(new FormData(form)), action, id: get('shared-choice').value };
+    if (action === 'event') input.date = new Date(input.date).toISOString();
+    saveShared(input, form);
+  };
+}
+drawShared();
 
 function upcomingEnd(today, weekly) {
   const year = today.getFullYear();
@@ -1192,7 +1335,10 @@ function render() {
   entries('moodle-upcoming', realEvents.filter(item => !isPast(item, current) && item.date < end),
     'Sin próximos eventos en este periodo.');
   entries('moodle-late', realEvents.filter(item => isPast(item, current)), 'Sin eventos vencidos.', { newestFirst: true });
-  renderCalendar([...exams, ...realEvents]);
+  const sharedEvents = sharedGroups.flatMap(group => group.events.map(event => ({
+    ...sharedEntry(event), course: group.title
+  })));
+  renderCalendar([...exams, ...realEvents, ...sharedEvents]);
 }
 
 const sections = [...document.querySelectorAll('nav button')];
@@ -1207,6 +1353,7 @@ for (const button of sections) {
     }
     if (changed && window.matchMedia('(max-width: 42rem)').matches) window.scrollTo(0, 0);
     if (changed && ['exams', 'calendar'].includes(button.dataset.page)) refreshExams();
+    if (changed && button.dataset.page === 'calendar') refreshShared();
   });
 }
 
@@ -1456,6 +1603,14 @@ get('active-remember').addEventListener('change', event => {
 });
 
 function resetCalendarView() {
+  sharedRevision++;
+  sharedSaving = false;
+  sharedGroups = [];
+  get('shared-controls').inert = false;
+  for (const id of ['shared-create','shared-invite','shared-event']) get(id).reset();
+  get('shared-status').textContent = '';
+  drawShared();
+  if (!get('calendar').hidden) refreshShared();
   closeRestRead();
   privateRequest?.abort();
   privateRequest = undefined;
@@ -1943,8 +2098,10 @@ refreshAtMidnight();
 refreshExams();
 window.addEventListener('online', refreshExams);
 window.addEventListener('focus', refreshExams);
+window.addEventListener('focus', () => { if (!get('calendar').hidden) refreshShared(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshExams(); });
 setInterval(() => {
+  if (!document.hidden && !get('calendar').hidden) refreshShared();
   if (!document.hidden && (!get('exams').hidden || !get('calendar').hidden)) refreshExams();
 }, 30000);
 function openAccountLink() {

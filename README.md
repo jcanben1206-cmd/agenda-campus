@@ -8,6 +8,10 @@ Entra con tu usuario y contraseña de EducaAnd en **Entrar con Moodle**. La cuen
 
 ## Abrir desde GitHub Pages
 
+En **Calendario → Agendas compartidas**, crea una agenda con tu cuenta de Moodle, por ejemplo «Exámenes», e invita a tus amigos con su usuario de EducaAnd. Cada amigo puede aceptar la invitación en esa misma sección. Todos los miembros pueden añadir exámenes y actividades con fecha y hora. Al seleccionar una agenda verás su lista de actividades. También aparecen en la vista mensual y en la agenda del día. Los eventos personales de Moodle y los exámenes personales siguen siendo privados.
+
+Esta función reutiliza `EXAMS_DATABASE_URL` y crea las tablas `agenda_groups`, `agenda_group_members` y `agenda_group_events` al arrancar el servicio o al recibir una solicitud.
+
 En **Exámenes**, los dispositivos conectados a la misma cuenta de EducaAnd comparten la lista privada de Agenda Campus. Las altas y bajas se envían al guardar, al recuperar la conexión y al abrir Exámenes o Calendario. Cada navegador incorpora los exámenes que ya tenía guardados para esa cuenta al conectarse por primera vez. Los exámenes de invitado se conservan en su navegador.
 
 El servidor usa la variable privada `EXAMS_DATABASE_URL` para conectar a PostgreSQL. Concede a su usuario acceso a la base dedicada de Agenda Campus y permiso para crear la tabla `agenda_exams`. Para conexiones externas, utiliza la URL con TLS del proveedor. Las credenciales de PostgreSQL se configuran solo en el servicio de Render.
