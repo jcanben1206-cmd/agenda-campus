@@ -374,7 +374,13 @@ systemDark.addEventListener('change', applyTheme);
     </div>
   </section>
   <section class="panel" id="calendar" hidden>
-    <div class="calendar-layout">
+    <fieldset class="theme-options">
+      <legend>Agenda que quieres ver</legend>
+      <label><input id="personal-view" type="radio" name="agenda-view" checked> Mi agenda</label>
+      <label><input id="shared-view" type="radio" name="agenda-view"> Agendas compartidas</label>
+    </fieldset>
+    <label id="shared-picker" hidden>Agenda compartida <select id="shared-choice"></select></label>
+    <div class="calendar-layout" id="agenda-calendar">
       <section class="calendar-month" aria-labelledby="month">
         <div class="calendar-toolbar">
           <button type="button" id="previous" aria-label="Mes anterior">‹</button>
@@ -388,8 +394,8 @@ systemDark.addEventListener('change', applyTheme);
         <ul id="day-list"></ul>
       </section>
     </div>
-    <details class="date-group" id="shared-section" open>
-      <summary>Agendas compartidas</summary>
+    <details class="date-group" id="shared-section" open hidden>
+      <summary>Gestionar agendas compartidas</summary>
       <button type="button" id="shared-login">Entrar con Moodle para compartir una agenda</button>
       <div id="shared-controls" hidden>
         <form id="shared-create">
@@ -398,7 +404,6 @@ systemDark.addEventListener('change', applyTheme);
         </form>
         <ul id="shared-invitations" aria-label="Invitaciones pendientes"></ul>
         <div id="shared-editor" hidden>
-          <label>Agenda compartida <select id="shared-choice"></select></label>
           <form id="shared-invite">
             <label>Usuario de EducaAnd de tu amigo <input name="username" maxlength="254" autocapitalize="none" spellcheck="false" required></label>
             <button>Invitar</button>
@@ -1225,6 +1230,14 @@ function showSharedAgenda() {
   entries('shared-items', agenda ? agenda.events.map(sharedEntry) : [], 'Todavía no hay actividades en esta agenda.');
 }
 
+function changeAgendaView() {
+  get('shared-status').textContent = '';
+  get('shared-event').reset();
+  get('shared-invite').reset();
+  showSharedAgenda();
+  render();
+}
+
 function sharedEntry(event) {
   return { title: event.title, date: new Date(event.date), kind: 'shared' };
 }
@@ -1271,6 +1284,7 @@ async function saveShared(input, form) {
   const account = activeAccount;
   if (!account || sharedSaving) return;
   sharedSaving = true;
+  get('shared-choice').disabled = true;
   sharedRevision++;
   get('shared-controls').inert = true;
   sharedMessage('Guardando…');
@@ -1287,6 +1301,7 @@ async function saveShared(input, form) {
   } finally {
     if (account === activeAccount) {
       sharedSaving = false;
+      get('shared-choice').disabled = false;
       get('shared-controls').inert = false;
       refreshShared(preferredId);
     }
@@ -1294,7 +1309,9 @@ async function saveShared(input, form) {
 }
 
 get('shared-login').onclick = () => openLoginDialog();
-get('shared-choice').onchange = showSharedAgenda;
+get('shared-choice').onchange = changeAgendaView;
+get('personal-view').onchange = changeAgendaView;
+get('shared-view').onchange = () => { changeAgendaView(); refreshShared(); };
 for (const action of ['create', 'invite', 'event']) {
   const form = get('shared-' + action);
   form.onsubmit = event => {
@@ -1487,16 +1504,18 @@ function render() {
   get('overview').textContent = received
     ? realEvents.length + (realEvents.length === 1 ? ' evento de Moodle' : ' eventos de Moodle')
     : 'Tus entregas y exámenes en un solo lugar.';
-  get('moodle-groups').hidden = !received;
+  const sharedView = get('shared-view').checked;
+  const group = sharedGroups.find(group => group.joined && group.id === get('shared-choice').value);
+  get('shared-section').hidden = !sharedView;
+  get('shared-picker').hidden = !sharedView || !group;
+  get('agenda-calendar').hidden = sharedView && !group;
+  get('moodle-groups').hidden = sharedView || !received;
   const weekly = get('events-week').checked;
   const end = upcomingEnd(current, weekly);
   entries('moodle-upcoming', realEvents.filter(item => !isPast(item, current) && item.date < end),
     'Sin próximos eventos en este periodo.');
   entries('moodle-late', realEvents.filter(item => isPast(item, current)), 'Sin eventos vencidos.', { newestFirst: true });
-  const sharedEvents = sharedGroups.flatMap(group => group.events.map(event => ({
-    ...sharedEntry(event), course: group.title
-  })));
-  renderCalendar([...exams, ...realEvents, ...sharedEvents]);
+  renderCalendar(sharedView ? (group?.events || []).map(sharedEntry) : [...exams, ...realEvents]);
 }
 
 const sections = [...document.querySelectorAll('nav button')];
@@ -1761,6 +1780,8 @@ get('active-remember').addEventListener('change', event => {
 });
 
 function resetCalendarView() {
+  get('personal-view').checked = true;
+  get('shared-choice').disabled = false;
   clearStudyAnswer();
   get('study-question').value = '';
   sharedRevision++;
