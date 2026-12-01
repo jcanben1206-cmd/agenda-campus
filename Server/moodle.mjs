@@ -1,5 +1,13 @@
 import { load } from 'cheerio';
 import { CookieJar } from 'tough-cookie';
+import { readFileSync } from 'node:fs';
+import { rootCertificates } from 'node:tls';
+import { Agent } from 'undici';
+
+// Moodle Sevilla uses the FNMT Servidores Seguros G2R public root.
+const portalAgent = new Agent({ connect: { ca: [...rootCertificates,
+  readFileSync(new URL('./fnmt-g2r.pem', import.meta.url), 'utf8')] } });
+const portalFetch = (url, options) => fetch(url, { ...options, dispatcher: portalAgent });
 
 const moodle = 'https://educacionadistancia.juntadeandalucia.es';
 const identity = 'https://edea.juntadeandalucia.es';
@@ -12,6 +20,24 @@ const allowed = url => !url.username && !url.password && (
   (url.origin === identity && url.pathname === '/cas/login')
 );
 
+export class EducaAndUnconfirmed extends Error {}
+
+export function loginFailure(error) {
+  const code = error?.cause?.code;
+  if (['SELF_SIGNED_CERT_IN_CHAIN', 'DEPTH_ZERO_SELF_SIGNED_CERT', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+    'CERT_HAS_EXPIRED', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'ERR_TLS_CERT_ALTNAME_INVALID'].includes(code)) {
+    return [502, 'tls', 'Agenda Campus no pudo verificar el certificado de Moodle o EducaAnd. Inténtalo más tarde.'];
+  }
+  if (error?.name === 'TimeoutError' || code === 'UND_ERR_CONNECT_TIMEOUT') {
+    return [504, 'timeout', 'Moodle o EducaAnd ha tardado demasiado en responder. Prueba de nuevo más tarde.'];
+  }
+  if (error instanceof EducaAndUnconfirmed) {
+    return [401, 'cas_unconfirmed', 'EducaAnd no completó la identificación. Comprueba el acceso en el portal oficial.'];
+  }
+  if (error?.message === 'fetch failed') return [502, 'network', 'Agenda Campus no pudo conectar con Moodle o EducaAnd.'];
+  return [502, 'verification', 'Agenda Campus no pudo verificar la sesión con Moodle. Prueba a entrar en el portal oficial.'];
+}
+
 export class MoodleSession {
   #jar = new CookieJar();
   #retryLoginAfter = 0;
@@ -19,7 +45,7 @@ export class MoodleSession {
   #courseNames = new Map();
   #sessionKey;
 
-  constructor(username, password, fetchPage = fetch, useCalendarApi = false) {
+  constructor(username, password, fetchPage = portalFetch, useCalendarApi = false) {
     this.username = username;
     this.password = password;
     this.fetchPage = fetchPage;
@@ -83,7 +109,7 @@ export class MoodleSession {
     const result = await this.page(target, body);
     // CAS may finish on Moodle's login page with an intermediate confirmation.
     // The authenticated calendar is checked next using the same cookie jar.
-    if (result.url.origin !== moodle) throw new Error('EducaAnd no confirmó el inicio de sesión.');
+    if (result.url.origin !== moodle) throw new EducaAndUnconfirmed('EducaAnd no confirmó el inicio de sesión.');
     return result;
   }
 

@@ -1611,8 +1611,11 @@ get('moodle-login').addEventListener('submit', async event => {
       signal: AbortSignal.timeout(150000)
     });
     if (!response.ok) {
-      if (response.status === 401) throw new Error('Moodle no confirmó el acceso. Revisa tus datos y vuelve a intentarlo.');
       if (response.status === 429) throw new Error('Hay demasiados accesos. Prueba más tarde.');
+      if ([401, 502, 504].includes(response.status)) {
+        const data = await response.json().catch(() => null);
+        if (typeof data?.error === 'string') throw new Error(data.error);
+      }
       throw new Error('No se pudo conectar con el servidor de Moodle.');
     }
     const { accountId, token, expires, calendar, backgroundOwner } = await response.json();

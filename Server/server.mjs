@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { MoodleLoginRequired, MoodleSession } from './moodle.mjs';
+import { loginFailure, MoodleLoginRequired, MoodleSession } from './moodle.mjs';
 import { isScheduledRequest, moodleBackground } from './background.mjs';
 import { syncExams, validExamChanges } from './exams.mjs';
 
@@ -15,7 +15,7 @@ if (!local && (!agendaOrigin || !AGENDA_ACCESS_KEY || AGENDA_ACCESS_KEY.length <
 
 const hash = value => createHash('sha256').update(value).digest();
 const digest = local ? null : hash('Bearer ' + AGENDA_ACCESS_KEY);
-const owner = local ? null : calendarSession(new MoodleSession(MOODLE_USERNAME, MOODLE_PASSWORD, fetch, true));
+const owner = local ? null : calendarSession(new MoodleSession(MOODLE_USERNAME, MOODLE_PASSWORD, undefined, true));
 const background = local ? null : moodleBackground(AGENDA_ACCESS_KEY, MOODLE_USERNAME.trim().toLowerCase());
 const accounts = new Map();
 const loginAttempts = new Map();
@@ -103,7 +103,7 @@ async function login(request, response) {
   if (activeLogins >= 3 || accounts.size >= 30 || !countAttempt('account:' + accountId, 5, now)) {
     return send(response, 429, { error: 'Hay demasiados accesos en este momento. Vuelve a intentarlo más tarde.' });
   }
-  const session = calendarSession(new MoodleSession(entry.username, entry.password, fetch, true));
+  const session = calendarSession(new MoodleSession(entry.username, entry.password, undefined, true));
   activeLogins++;
   try {
     await session.moodle.authenticate();
@@ -114,8 +114,10 @@ async function login(request, response) {
     accounts.set(hash('Bearer ' + token).toString('hex'), session);
     return send(response, 200, { accountId, token, expires: session.expires, backgroundOwner: session.backgroundOwner,
       calendar: session.backgroundOwner && owner.lastCheck ? payload(owner) : undefined });
-  } catch {
-    return send(response, 401, { error: 'Moodle no confirmó el acceso. Revisa tus datos o prueba más tarde.' });
+  } catch (error) {
+    const [status, reason, message] = loginFailure(error);
+    console.warn('moodle_login_failed', reason);
+    return send(response, status, { error: message });
   } finally {
     session.moodle.forgetCredentials();
     activeLogins--;
