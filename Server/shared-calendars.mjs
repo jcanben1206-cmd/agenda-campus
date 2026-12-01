@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS agenda_group_events (
   id uuid PRIMARY KEY, group_id uuid NOT NULL REFERENCES agenda_groups ON DELETE CASCADE,
   title text NOT NULL, due timestamptz NOT NULL
 );
+ALTER TABLE agenda_group_events ADD COLUMN IF NOT EXISTS author_id text;
 CREATE INDEX IF NOT EXISTS agenda_event_group ON agenda_group_events(group_id, due)`;
 
 function field(value, limit, message) {
@@ -60,17 +61,26 @@ export async function sharedCalendars(account, username, input) {
       const title = field(input.title, 100, 'Escribe un título de hasta 100 caracteres.');
       if (typeof input.date !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(input.date) ||
           !Number.isFinite(Date.parse(input.date))) throw new CalendarError(400, 'Introduce una fecha y una hora válidas.');
-      result = await pool.query(`INSERT INTO agenda_group_events(id,group_id,title,due)
-        SELECT $3,g.id,$4,$5 FROM agenda_groups g WHERE g.id=$1 AND (g.owner_id=$2 OR EXISTS
+      result = await pool.query(`INSERT INTO agenda_group_events(id,group_id,title,due,author_id)
+        SELECT $3,g.id,$4,$5,$2 FROM agenda_groups g WHERE g.id=$1 AND (g.owner_id=$2 OR EXISTS
         (SELECT 1 FROM agenda_group_members m WHERE m.group_id=g.id AND m.account_id=$2 AND accepted))`,
         [id,account,randomUUID(),title,input.date]);
+    } else if (action === 'removeEvent') {
+      if (typeof input.eventId !== 'string' || !/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.eventId)) {
+        throw new CalendarError(400, 'Actividad no válida.');
+      }
+      result = await pool.query(`DELETE FROM agenda_group_events e USING agenda_groups g
+        WHERE e.id=$3 AND e.group_id=$1 AND g.id=e.group_id AND (g.owner_id=$2 OR
+          (e.author_id=$2 AND EXISTS (SELECT 1 FROM agenda_group_members m
+            WHERE m.group_id=g.id AND m.account_id=$2 AND m.accepted)))`, [id,account,input.eventId]);
     } else throw new CalendarError(400, 'Acción desconocida.');
     if (!result.rowCount) throw new CalendarError(403, 'No tienes acceso a esta acción.');
   }
   if (action !== 'list') return { ok: true };
   const result = await pool.query(`SELECT g.id,g.title,g.owner_name AS creator,g.owner_id=$1 AS owner,
     (g.owner_id=$1 OR m.accepted) AS joined,
-    COALESCE((SELECT json_agg(json_build_object('title',e.title,'date',e.due) ORDER BY e.due,e.id)
+    COALESCE((SELECT json_agg(json_build_object('id',e.id,'title',e.title,'date',e.due,
+      'canDelete',g.owner_id=$1 OR coalesce(e.author_id=$1,false)) ORDER BY e.due,e.id)
       FROM agenda_group_events e WHERE e.group_id=g.id AND (g.owner_id=$1 OR m.accepted)), '[]') AS events
     FROM agenda_groups g LEFT JOIN agenda_group_members m ON m.group_id=g.id AND m.account_id=$1
     WHERE g.owner_id=$1 OR m.account_id=$1 ORDER BY g.title,g.id`, [account]);

@@ -1142,6 +1142,22 @@ function entries(id, items, empty, { allowDelete = false, newestFirst = false } 
     } else {
       row.append(nodes('span', item.kind === 'shared' ? 'Compartido' : 'Examen', 'status'));
     }
+    if (item.assignmentId || item.canDelete) {
+      const remove = nodes('button', 'Eliminar');
+      remove.type = 'button';
+      remove.setAttribute('aria-label', 'Eliminar ' + item.title);
+      remove.onclick = () => {
+        if (item.assignmentId) {
+          if (!confirm('¿Quitar «' + item.title + '» de tu agenda en este dispositivo? La tarea seguirá en Moodle.')) return;
+          try { localStorage.setItem(personalKey('agenda-campus-removed-task') + ':' + item.assignmentId, '1'); }
+          catch { alert('No se pudo guardar el cambio en este dispositivo.'); return; }
+          render();
+        } else if (confirm('¿Eliminar «' + item.title + '» de la agenda para todos sus miembros?')) {
+          saveShared({ action: 'removeEvent', id: get('shared-choice').value, eventId: item.id });
+        }
+      };
+      row.append(remove);
+    }
     list.append(row);
   }
 }
@@ -1239,7 +1255,7 @@ function changeAgendaView() {
 }
 
 function sharedEntry(event) {
-  return { title: event.title, date: new Date(event.date), kind: 'shared' };
+  return { id: event.id, title: event.title, date: new Date(event.date), kind: 'shared', canDelete: event.canDelete === true };
 }
 
 async function sharedRequest(account, input) {
@@ -1295,7 +1311,8 @@ async function saveShared(input, form) {
     preferredId = result.id || input.id;
     form?.reset();
     sharedMessage({ create: 'Agenda creada. Ya puedes invitar a tus amigos.', invite: 'Invitación enviada.',
-      accept: 'Te has unido a la agenda.', decline: 'Invitación rechazada.', event: 'Evento compartido.' }[input.action]);
+      accept: 'Te has unido a la agenda.', decline: 'Invitación rechazada.', event: 'Evento compartido.',
+      removeEvent: 'Actividad eliminada de la agenda compartida.' }[input.action]);
   } catch (error) {
     if (account === activeAccount) sharedMessage(error.message || 'No se pudo guardar.');
   } finally {
@@ -1458,8 +1475,14 @@ function render() {
   const today = dateKey(current);
   const isSubmitted = item => item.state === 'submitted';
   const isVisible = item => !isSubmitted(item) || dateKey(item.date) >= today;
-  const synced = restTasks?.filter(item => item.date) ?? [...syncedMonths.values()].flatMap(snapshot => snapshot.events);
-  const undated = (restTasks ?? []).filter(item => !item.date &&
+  const removedPrefix = personalKey('agenda-campus-removed-task') + ':';
+  const kept = item => {
+    try { return !item.assignmentId || !localStorage.getItem(removedPrefix + item.assignmentId); }
+    catch { return true; }
+  };
+  const synced = (restTasks?.filter(item => item.date) ?? [...syncedMonths.values()].flatMap(snapshot => snapshot.events)).filter(kept);
+  const withoutDate = (restTasks ?? []).filter(item => !item.date && kept(item));
+  const undated = withoutDate.filter(item =>
     (!get('pending').checked || ['pending', 'draft'].includes(item.state)));
   get('task-undated-group').hidden = !undated.length;
   entries('task-undated', undated, 'Sin tareas sin fecha.');
@@ -1475,7 +1498,7 @@ function render() {
   const unknown = realTasks.filter(task => task.state === 'unknown');
   const late = pending.filter(item => isPast(item, current));
   const received = restTasks !== null || moodleLoaded || syncedMonths.size > 0;
-  studyTasks = [...realTasks, ...(restTasks || []).filter(item => !item.date)];
+  studyTasks = [...realTasks, ...withoutDate];
   studyLoaded = restTasks !== null || syncedMonths.size > 0;
   const snapshot = JSON.stringify([personalKey('study'), today, studyLoaded, studyTasks.map(item =>
     [item.title,item.course,item.date,item.state,item.allDay])]);
@@ -1499,7 +1522,7 @@ function render() {
   entries('task-unknown', unknown, 'Sin tareas por verificar.');
   entries('exam-list', exams, 'Sin exámenes.', { allowDelete: true });
   get('clear-moodle').hidden = !moodleLoaded;
-  const imported = restTasks !== null ? [] : moodleEvents.filter(item => !syncedMonths.has(dateKey(item.date).slice(0, 7)));
+  const imported = restTasks !== null ? [] : moodleEvents.filter(item => kept(item) && !syncedMonths.has(dateKey(item.date).slice(0, 7)));
   const realEvents = [...imported, ...synced].filter(isVisible);
   get('overview').textContent = received
     ? realEvents.length + (realEvents.length === 1 ? ' evento de Moodle' : ' eventos de Moodle')
