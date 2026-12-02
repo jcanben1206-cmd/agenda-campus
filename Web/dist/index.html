@@ -6,6 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" id="theme-color" content="#f6f3eb">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/agenda-campus-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/agenda-campus-180.png">
 <title>Agenda Campus</title>
 <script>
 document.documentElement.classList.add('starting');
@@ -327,7 +329,7 @@ systemDark.addEventListener('change', applyTheme);
 </style>
 </head>
 <body>
-<header><span class="logo" aria-hidden="true">AC</span> Agenda Campus</header>
+<header><img class="logo" src="./icons/agenda-campus-192.png" alt=""> Agenda Campus</header>
 <div class="hero">
   <h1>Tu agenda de clase</h1>
   <p id="overview"></p>
@@ -338,7 +340,7 @@ systemDark.addEventListener('change', applyTheme);
   <button type="button" class="primary" id="resume-moodle">Iniciar sesión</button>
 </aside>
 <dialog id="resume-dialog" aria-labelledby="resume-title">
-  <div class="login-brand"><span class="logo" aria-hidden="true">AC</span> Agenda Campus</div>
+  <div class="login-brand"><img class="logo" src="./icons/agenda-campus-192.png" alt=""> Agenda Campus</div>
   <div class="bar"><h2 id="resume-title">Iniciar sesión</h2><button type="button" id="close-resume">Cerrar</button></div>
   <div id="resume-fields"></div>
 </dialog>

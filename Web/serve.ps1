@@ -49,6 +49,11 @@ try {
                 $status = '200 OK'
                 $type = 'text/html; charset=utf-8'
                 $body = [System.IO.File]::ReadAllBytes($page)
+            } elseif ($request -match '\A(?:GET|HEAD) /(icons/agenda-campus-(?:32|180|192|512)\.png|manifest\.webmanifest)(?:\?[^ ]*)? HTTP/1\.[01]\r\n') {
+                $asset = $Matches[1]
+                $status = '200 OK'
+                $type = if ($asset.EndsWith('.png')) { 'image/png' } else { 'application/manifest+json' }
+                $body = [System.IO.File]::ReadAllBytes((Join-Path $PSScriptRoot "dist/$asset"))
             }
             $headers = "HTTP/1.1 $status`r`nContent-Type: $type`r`nContent-Length: $($body.Length)`r`nCache-Control: no-store`r`nConnection: close`r`n`r`n"
             $headerBytes = [System.Text.Encoding]::ASCII.GetBytes($headers)
