@@ -61,6 +61,7 @@ struct CampusView: View {
     @AppStorage("campus.reminders") private var reminders = false
     @State private var demo = AgendaItem.demo()
     @State private var token = ""
+    @State private var exploringDemo = false
     @State private var syncing = false
     @State private var feedback = ""
     @State private var notificationFeedback = ""
@@ -70,6 +71,7 @@ struct CampusView: View {
     @State private var activation = 0
     @Environment(\.scenePhase) private var phase
 
+    private var showsWelcome: Bool { !live && !exploringDemo }
     private var exams: [AgendaItem] { decode(examData) }
     private var assignments: [AgendaItem] { live ? decode(assignmentData) : demo.filter { $0.kind == .assignment } }
     private var items: [AgendaItem] {
@@ -164,24 +166,12 @@ struct CampusView: View {
             NavigationStack {
                 Form {
                     Section {
-                        TextField("https://moodle.tu-centro.es", text: $site)
-                            .keyboardType(.URL)
-                            .textContentType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .disabled(syncing)
-                        SecureField("Token de servicios web", text: $token)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .disabled(syncing)
-                        Button("Sincronizar tareas") { Task { await sync() } }
-                            .disabled(syncing || site.isEmpty || token.isEmpty)
-                        if syncing { ProgressView("Sincronizando…") }
-                        if !feedback.isEmpty { Text(feedback).font(.footnote) }
+                        moodleFields
                         if live {
                             Button("Volver a la demostración", role: .destructive) {
                                 token = ""
                                 assignmentData = Data()
+                                exploringDemo = true
                                 live = false
                                 feedback = ""
                             }
@@ -205,6 +195,20 @@ struct CampusView: View {
             }
             .tabItem { Label("Ajustes", systemImage: "gearshape") }
         }
+        .blur(radius: showsWelcome ? 9 : 0)
+        .allowsHitTesting(!showsWelcome)
+        .accessibilityHidden(showsWelcome)
+        .overlay {
+            if showsWelcome {
+                ZStack {
+                    Color(uiColor: .systemBackground).opacity(0.45).ignoresSafeArea()
+                    ViewThatFits(in: .vertical) {
+                        loginCard
+                        ScrollView { loginCard }
+                    }
+                }
+            }
+        }
         .tint(.indigo)
         .sheet(isPresented: $addingExam) {
             ExamForm { saveExams(exams + [$0]) }
@@ -215,6 +219,39 @@ struct CampusView: View {
         .onChange(of: phase) { _, newPhase in
             if newPhase == .active { activation += 1 }
         }
+    }
+
+    private var loginCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label("Agenda Campus", systemImage: "calendar").foregroundStyle(.indigo)
+            Text("Iniciar sesión").font(.largeTitle.bold())
+            moodleFields
+            Button("Explorar la demostración") { exploringDemo = true }
+                .disabled(syncing)
+        }
+        .textFieldStyle(.roundedBorder)
+        .padding(24)
+        .frame(maxWidth: 420)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+        .shadow(color: .black.opacity(0.1), radius: 24, y: 10)
+        .padding()
+    }
+
+    @ViewBuilder private var moodleFields: some View {
+        TextField("https://moodle.tu-centro.es", text: $site)
+            .keyboardType(.URL)
+            .textContentType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .disabled(syncing)
+        SecureField("Token de servicios web", text: $token)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .disabled(syncing)
+        Button(showsWelcome ? "Iniciar sesión" : "Sincronizar tareas") { Task { await sync() } }
+            .disabled(syncing || site.isEmpty || token.isEmpty)
+        if syncing { ProgressView("Sincronizando…") }
+        if !feedback.isEmpty { Text(feedback).font(.footnote) }
     }
 
     private var addExamButton: some View {
