@@ -13,7 +13,7 @@ function readPreference(key, fallback) {
   try { return localStorage.getItem('agenda-campus-' + key) ?? fallback; }
   catch { return fallback; }
 }
-const themeColors = { light: '#f6f3eb', dark: '#080f20', forest: '#edf4ed', lavender: '#f2eff9', clay: '#faf1e9' };
+const themeColors = { light: '#f6f3eb', dark: '#080f20', forest: '#edf4ed', lavender: '#292335', clay: '#32251f' };
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 let chosenTheme = readPreference('theme', 'system');
 if (chosenTheme !== 'system' && !Object.hasOwn(themeColors, chosenTheme)) chosenTheme = 'system';
@@ -37,7 +37,7 @@ systemDark.addEventListener('change', applyTheme);
     --space-xs: .375rem; --space-sm: .625rem; --space-md: 1rem; --space-lg: 1.5rem;
     --control-radius: .625rem; --panel-radius: 1rem;
   }
-  :root[data-theme="dark"] {
+  :root:is([data-theme="dark"], [data-theme="lavender"], [data-theme="clay"]) {
     color-scheme: dark;
     --page: #080f20; --surface: #111d32; --text: #edf2fa; --blue: #a9bcff; --line: #34425a; --muted: #bdc8db;
     --soft: #1b2940; --control: #243456; --control-text: #dce5ff; --hover: #30456c; --agenda: #152238;
@@ -51,14 +51,18 @@ systemDark.addEventListener('change', applyTheme);
     --line: #bfd1c4; --focus: #245e48; --agenda: #edf4ed; --primary-hover: color-mix(in srgb, #245e48 85%, black);
   }
   :root[data-theme="lavender"] {
-    --page: #f2eff9; --surface: #fdfbff; --blue: #60459a; --primary-bg: #60459a;
-    --control: #e9e1f7; --control-text: #60459a; --hover: #d8cbed; --soft: #ebe6f4;
-    --line: #d4cce1; --focus: #60459a; --agenda: #f2eff9; --primary-hover: color-mix(in srgb, #60459a 85%, black);
+    --page: #292335; --surface: #342d42; --text: #f5effb; --muted: #d2c5de;
+    --soft: #40374e; --control: #51425f; --control-text: #f4e7ff; --hover: #635074;
+    --blue: #dbc0ff; --primary-bg: #d3b2f3; --primary-text: #32213f; --primary-hover: #e2c9fa;
+    --line: #65566f; --focus: #e4caff; --agenda: #302939; --field-border: #ab97ba;
+    --pill-bg: #493c56; --status-bg: #52475e; --status-text: #eee3f6;
   }
   :root[data-theme="clay"] {
-    --page: #faf1e9; --surface: #fffcf8; --blue: #91482d; --primary-bg: #91482d;
-    --control: #f7e3d6; --control-text: #91482d; --hover: #efd0bd; --soft: #f2e8de;
-    --line: #dfcfc2; --focus: #91482d; --agenda: #faf1e9; --primary-hover: color-mix(in srgb, #91482d 85%, black);
+    --page: #32251f; --surface: #403029; --text: #fff3ea; --muted: #e0c7bb;
+    --soft: #4c3931; --control: #634437; --control-text: #ffeadc; --hover: #775342;
+    --blue: #ffbc98; --primary-bg: #f2aa86; --primary-text: #39231a; --primary-hover: #ffc2a3;
+    --line: #73594c; --focus: #ffceb3; --agenda: #392b25; --field-border: #b49989;
+    --pill-bg: #543c32; --status-bg: #604b40; --status-text: #ffeadc;
   }
   a { color: var(--blue); }
   * { box-sizing: border-box; }
@@ -171,8 +175,9 @@ systemDark.addEventListener('change', applyTheme);
   .theme-options label { display: flex; align-items: center; min-height: 44px; gap: var(--space-xs); padding: var(--space-xs) .75rem; background: var(--soft); border-radius: var(--control-radius); cursor: pointer; }
   .theme-options label:has(input:checked) { background: var(--control); color: var(--control-text); }
   .preferences { min-width: 0; margin-top: 1rem; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; }
-  .preferences .theme-options { margin: 0; }
-  .preferences .theme-options label { flex: 1 1 8rem; }
+  .preferences .theme-options { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5em), 1fr)); }
+  .preferences .theme-options label { display: grid; grid-template-columns: 1rem 1fr .9rem; gap: .5rem; overflow-wrap: normal; }
+  .preferences .theme-options input { margin: 0; }
   .swatch { width: .9rem; height: .9rem; margin-left: auto; border-radius: 50%; border: 1px solid var(--line); }
   .preference-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); align-items: center; gap: .4rem; margin-top: .75rem; }
   .preference-row select { width: 100%; font: inherit; min-height: 44px; padding: .4rem; border: 1px solid var(--field-border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
@@ -486,8 +491,8 @@ systemDark.addEventListener('change', applyTheme);
         <label><input type="radio" name="theme" value="light"> Claro<span aria-hidden="true" class="swatch" style="background: #f6f3eb"></span></label>
         <label><input type="radio" name="theme" value="dark"> Oscuro<span aria-hidden="true" class="swatch" style="background: #111d32"></span></label>
         <label><input type="radio" name="theme" value="forest"> Bosque<span aria-hidden="true" class="swatch" style="background: #245e48"></span></label>
-        <label><input type="radio" name="theme" value="lavender"> Lavanda<span aria-hidden="true" class="swatch" style="background: #60459a"></span></label>
-        <label><input type="radio" name="theme" value="clay"> Terracota<span aria-hidden="true" class="swatch" style="background: #91482d"></span></label>
+        <label><input type="radio" name="theme" value="lavender"> Lavanda<span aria-hidden="true" class="swatch" style="background: #b995db"></span></label>
+        <label><input type="radio" name="theme" value="clay"> Terracota<span aria-hidden="true" class="swatch" style="background: #dd916e"></span></label>
         <label><input type="radio" name="theme" value="system"> Del sistema<span aria-hidden="true" class="swatch" style="background: linear-gradient(90deg, #f6f3eb 50%, #111d32 50%)"></span></label>
       </fieldset>
       <label class="preference-row">Tamaño de letra
