@@ -171,10 +171,9 @@ systemDark.addEventListener('change', applyTheme);
     .task-groups { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); column-gap: var(--space-lg); align-items: start; }
     #settings { display: grid; gap: .75rem 1.25rem; align-items: start; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
     #settings > h2 { grid-column: 1 / -1; }
-    #settings > .preferences { grid-column: 2; grid-row: 2; margin: 0; }
-    #settings > [aria-labelledby="account-title"] { grid-column: 1; grid-row: 2 / span 2; }
-    #settings > [aria-labelledby="ai-title"] { grid-column: 2; grid-row: 3; }
-    #settings > .account-settings { margin: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; }
+    .settings-column { display: grid; align-content: start; gap: .75rem; min-width: 0; }
+    #settings .preferences { margin: 0; }
+    #settings .account-settings { margin: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; }
     #exam-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #exam-form > .bar { grid-column: 1 / -1; justify-content: flex-end; }
     #exam-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; }
@@ -529,98 +528,102 @@ systemDark.addEventListener('change', applyTheme);
   </section>
   <section class="panel" id="settings" hidden>
     <h2>Ajustes</h2>
-    <div class="preferences">
-      <fieldset class="theme-options">
-        <legend>Apariencia</legend>
-        <label><input type="radio" name="theme" value="light"> Claro<span aria-hidden="true" class="swatch" style="background: #f6f3eb"></span></label>
-        <label><input type="radio" name="theme" value="dark"> Oscuro<span aria-hidden="true" class="swatch" style="background: #111d32"></span></label>
-        <label><input type="radio" name="theme" value="forest"> Bosque<span aria-hidden="true" class="swatch" style="background: #245e48"></span></label>
-        <label><input type="radio" name="theme" value="lavender"> Lavanda<span aria-hidden="true" class="swatch" style="background: #b995db"></span></label>
-        <label><input type="radio" name="theme" value="clay"> Terracota<span aria-hidden="true" class="swatch" style="background: #dd916e"></span></label>
-        <label><input type="radio" name="theme" value="system"> Del sistema<span aria-hidden="true" class="swatch" style="background: linear-gradient(90deg, #f6f3eb 50%, #111d32 50%)"></span></label>
-      </fieldset>
-      <label class="preference-row">Tamaño de letra
-        <select id="text-size"><option value="100%">Estándar</option><option value="112.5%">Grande</option><option value="125%">Muy grande</option></select>
-      </label>
-      <label class="preference-row">Sección al entrar
-        <select id="start-page"><option value="tasks">Tareas</option><option value="calendar">Calendario</option><option value="exams">Exámenes</option></select>
-      </label>
-      <label class="preference-row">Inicio de la semana
-        <select id="week-start"><option value="1">Lunes</option><option value="0">Domingo</option></select>
-      </label>
-    </div>
-    <section class="account-settings" id="cuenta-classroom" aria-labelledby="classroom-title">
-      <h2 id="classroom-title">Google Classroom</h2>
-      <p class="summary">Consulta tus tareas y entregas de los cursos activos. La conexión dura mientras mantengas abierta esta página.</p>
-      <button type="button" id="classroom-sync">Conectar con Google</button>
-      <button type="button" id="classroom-disconnect" hidden>Desconectar Classroom</button>
-      <p class="summary" id="classroom-status" role="status"></p>
-    </section>
-    <section class="account-settings" id="cuenta-moodle" aria-labelledby="account-title">
-      <h2 id="account-title">Cuenta de Moodle Sevilla</h2>
-      <p class="summary">Con la agenda abierta, el servidor revisa Moodle aproximadamente cada 10 minutos.</p>
-      <form id="moodle-login" method="post" action="https://agenda-campus-moodle.onrender.com/api/login" autocomplete="on">
-        <p class="summary">El servidor de Agenda Campus usa tus credenciales para entrar en Moodle Sevilla y descarta la contraseña al terminar el intento de inicio de sesión.</p>
-        <button type="button" id="moodle-autofill" hidden>Usar una cuenta guardada</button>
-        <p class="summary" id="moodle-autofill-hint">Toca el campo de usuario y elige una cuenta en el gestor de contraseñas de tu dispositivo.</p>
-        <label>Usuario de Moodle <input id="moodle-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
-        <label>Contraseña de Moodle <input id="moodle-password" name="password" type="password" autocomplete="current-password" maxlength="512" required></label>
-        <label class="remember-option"><input type="checkbox" id="remember-session"> Mantener mi sesión en este dispositivo</label>
-        <button type="submit" class="primary">Entrar con Moodle</button>
-      </form>
-      <label class="remember-option" id="active-remember-label" hidden><input type="checkbox" id="active-remember"> Mantener mi sesión en este dispositivo</label>
-      <button type="button" id="moodle-logout" hidden>Cerrar sesión de Moodle</button>
-      <p class="summary" id="moodle-login-status" role="status" hidden></p>
-      <a class="account-link" href="https://educacionadistancia.juntadeandalucia.es/centros/sevilla/calendar/view.php?view=month" target="_blank" rel="noopener noreferrer">Conectar con Moodle Sevilla</a>
-      <button type="button" id="account-credentials" hidden>Configurar acceso automático</button>
-      <button type="button" id="sync-now" hidden>Actualizar ahora</button>
-      <button type="button" id="enable-notifications" hidden>Activar avisos de escritorio</button>
-      <p class="summary" id="notifications-status" role="status" hidden></p>
-      <button type="button" id="closed-notices" hidden>Activar avisos con la agenda cerrada</button>
-      <p class="summary" id="closed-notices-status" role="status" hidden></p>
-      <p class="summary" id="account-status" role="status">Entra con tu cuenta de Moodle para ver tus tareas y tu calendario.</p>
-      <details class="date-group" id="rest-settings" hidden>
-        <summary>Consultar tareas por API</summary>
-        <div class="moodle-settings">
-          <p>Usa un token de servicios web autorizado para Agenda Campus. Las tareas se muestran en esta pestaña y el token se envía directamente a Moodle Sevilla.</p>
-          <p id="rest-account-note" hidden>Cierra la sesión de Moodle u oculta el calendario guardado y desconecta el servidor privado para consultar otra cuenta.</p>
-          <label for="rest-token">Token de servicios web</label>
-          <input id="rest-token" type="password" autocomplete="off" spellcheck="false">
-          <button type="button" id="rest-read">Sincronizar tareas por API</button>
-          <button type="button" id="rest-clear" hidden>Cerrar consulta por API</button>
-          <p id="rest-status" role="status"></p>
-        </div>
-      </details>
-      <details class="date-group" hidden>
-        <summary>Sincronización e importación de Moodle</summary>
-        <div class="moodle-settings">
-          <p class="summary" id="moodle-sync" role="status">Abre el calendario mensual de Moodle en Chrome para consultar tus eventos.</p>
-          <p class="summary">En Moodle, abre Calendario → Exportar calendario → Exportar. Selecciona aquí el archivo .ics que descargues.</p>
-          <label for="moodle-file">Importar archivo de calendario (.ics)</label>
-          <input type="file" id="moodle-file" accept=".ics,text/calendar" aria-describedby="moodle-status">
-          <p id="moodle-status" role="status"></p>
-          <button type="button" id="clear-moodle" hidden>Quitar calendario importado</button>
-        </div>
-      </details>
-      <details class="date-group" id="private-owner-settings">
-        <summary>Conectar servidor privado</summary>
-        <form id="private-server-form">
-          <label>Dirección del servidor <input type="url" id="private-server-url" placeholder="https://agenda-campus-moodle.onrender.com" required></label>
-          <label>Clave de acceso del servidor <input type="password" id="private-server-key" autocomplete="off" required minlength="24"></label>
-          <div class="bar">
-            <button type="submit" class="primary">Conectar y actualizar</button>
-            <button type="button" id="disconnect-private-server" hidden>Desconectar servidor</button>
-          </div>
+    <div class="settings-column">
+      <section class="account-settings" id="cuenta-moodle" aria-labelledby="account-title">
+        <h2 id="account-title">Cuenta de Moodle Sevilla</h2>
+        <p class="summary">Con la agenda abierta, el servidor revisa Moodle aproximadamente cada 10 minutos.</p>
+        <form id="moodle-login" method="post" action="https://agenda-campus-moodle.onrender.com/api/login" autocomplete="on">
+          <p class="summary">El servidor de Agenda Campus usa tus credenciales para entrar en Moodle Sevilla y descarta la contraseña al terminar el intento de inicio de sesión.</p>
+          <button type="button" id="moodle-autofill" hidden>Usar una cuenta guardada</button>
+          <p class="summary" id="moodle-autofill-hint">Toca el campo de usuario y elige una cuenta en el gestor de contraseñas de tu dispositivo.</p>
+          <label>Usuario de Moodle <input id="moodle-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required></label>
+          <label>Contraseña de Moodle <input id="moodle-password" name="password" type="password" autocomplete="current-password" maxlength="512" required></label>
+          <label class="remember-option"><input type="checkbox" id="remember-session"> Mantener mi sesión en este dispositivo</label>
+          <button type="submit" class="primary">Entrar con Moodle</button>
         </form>
-        <p class="summary">Usa la clave del servidor de Agenda Campus. El usuario y la contraseña de Moodle se configuran en Render.</p>
-      </details>
-    </section>
-    <section class="account-settings" aria-labelledby="ai-title">
-      <h2 id="ai-title">IA local</h2>
-      <p class="summary">Gemini Nano resume las novedades de Moodle y responde a tus preguntas en Tareas → Asistente de estudio. Las consultas se procesan en este equipo.</p>
-      <button type="button" id="local-ai-toggle">Activar IA local</button>
-      <p id="local-ai-status" class="summary" role="status"></p>
-    </section>
+        <label class="remember-option" id="active-remember-label" hidden><input type="checkbox" id="active-remember"> Mantener mi sesión en este dispositivo</label>
+        <button type="button" id="moodle-logout" hidden>Cerrar sesión de Moodle</button>
+        <p class="summary" id="moodle-login-status" role="status" hidden></p>
+        <a class="account-link" href="https://educacionadistancia.juntadeandalucia.es/centros/sevilla/calendar/view.php?view=month" target="_blank" rel="noopener noreferrer">Conectar con Moodle Sevilla</a>
+        <button type="button" id="account-credentials" hidden>Configurar acceso automático</button>
+        <button type="button" id="sync-now" hidden>Actualizar ahora</button>
+        <button type="button" id="enable-notifications" hidden>Activar avisos de escritorio</button>
+        <p class="summary" id="notifications-status" role="status" hidden></p>
+        <button type="button" id="closed-notices" hidden>Activar avisos con la agenda cerrada</button>
+        <p class="summary" id="closed-notices-status" role="status" hidden></p>
+        <p class="summary" id="account-status" role="status">Entra con tu cuenta de Moodle para ver tus tareas y tu calendario.</p>
+        <details class="date-group" id="rest-settings" hidden>
+          <summary>Consultar tareas por API</summary>
+          <div class="moodle-settings">
+            <p>Usa un token de servicios web autorizado para Agenda Campus. Las tareas se muestran en esta pestaña y el token se envía directamente a Moodle Sevilla.</p>
+            <p id="rest-account-note" hidden>Cierra la sesión de Moodle u oculta el calendario guardado y desconecta el servidor privado para consultar otra cuenta.</p>
+            <label for="rest-token">Token de servicios web</label>
+            <input id="rest-token" type="password" autocomplete="off" spellcheck="false">
+            <button type="button" id="rest-read">Sincronizar tareas por API</button>
+            <button type="button" id="rest-clear" hidden>Cerrar consulta por API</button>
+            <p id="rest-status" role="status"></p>
+          </div>
+        </details>
+        <details class="date-group" hidden>
+          <summary>Sincronización e importación de Moodle</summary>
+          <div class="moodle-settings">
+            <p class="summary" id="moodle-sync" role="status">Abre el calendario mensual de Moodle en Chrome para consultar tus eventos.</p>
+            <p class="summary">En Moodle, abre Calendario → Exportar calendario → Exportar. Selecciona aquí el archivo .ics que descargues.</p>
+            <label for="moodle-file">Importar archivo de calendario (.ics)</label>
+            <input type="file" id="moodle-file" accept=".ics,text/calendar" aria-describedby="moodle-status">
+            <p id="moodle-status" role="status"></p>
+            <button type="button" id="clear-moodle" hidden>Quitar calendario importado</button>
+          </div>
+        </details>
+        <details class="date-group" id="private-owner-settings">
+          <summary>Conectar servidor privado</summary>
+          <form id="private-server-form">
+            <label>Dirección del servidor <input type="url" id="private-server-url" placeholder="https://agenda-campus-moodle.onrender.com" required></label>
+            <label>Clave de acceso del servidor <input type="password" id="private-server-key" autocomplete="off" required minlength="24"></label>
+            <div class="bar">
+              <button type="submit" class="primary">Conectar y actualizar</button>
+              <button type="button" id="disconnect-private-server" hidden>Desconectar servidor</button>
+            </div>
+          </form>
+          <p class="summary">Usa la clave del servidor de Agenda Campus. El usuario y la contraseña de Moodle se configuran en Render.</p>
+        </details>
+      </section>
+      <section class="account-settings" id="cuenta-classroom" aria-labelledby="classroom-title">
+        <h2 id="classroom-title">Google Classroom</h2>
+        <p class="summary">Consulta tus tareas y entregas de los cursos activos. La conexión dura mientras mantengas abierta esta página.</p>
+        <button type="button" id="classroom-sync">Conectar con Google</button>
+        <button type="button" id="classroom-disconnect" hidden>Desconectar Classroom</button>
+        <p class="summary" id="classroom-status" role="status"></p>
+      </section>
+    </div>
+    <div class="settings-column">
+      <div class="preferences">
+        <fieldset class="theme-options">
+          <legend>Apariencia</legend>
+          <label><input type="radio" name="theme" value="light"> Claro<span aria-hidden="true" class="swatch" style="background: #f6f3eb"></span></label>
+          <label><input type="radio" name="theme" value="dark"> Oscuro<span aria-hidden="true" class="swatch" style="background: #111d32"></span></label>
+          <label><input type="radio" name="theme" value="forest"> Bosque<span aria-hidden="true" class="swatch" style="background: #245e48"></span></label>
+          <label><input type="radio" name="theme" value="lavender"> Lavanda<span aria-hidden="true" class="swatch" style="background: #b995db"></span></label>
+          <label><input type="radio" name="theme" value="clay"> Terracota<span aria-hidden="true" class="swatch" style="background: #dd916e"></span></label>
+          <label><input type="radio" name="theme" value="system"> Del sistema<span aria-hidden="true" class="swatch" style="background: linear-gradient(90deg, #f6f3eb 50%, #111d32 50%)"></span></label>
+        </fieldset>
+        <label class="preference-row">Tamaño de letra
+          <select id="text-size"><option value="100%">Estándar</option><option value="112.5%">Grande</option><option value="125%">Muy grande</option></select>
+        </label>
+        <label class="preference-row">Sección al entrar
+          <select id="start-page"><option value="tasks">Tareas</option><option value="calendar">Calendario</option><option value="exams">Exámenes</option></select>
+        </label>
+        <label class="preference-row">Inicio de la semana
+          <select id="week-start"><option value="1">Lunes</option><option value="0">Domingo</option></select>
+        </label>
+      </div>
+      <section class="account-settings" aria-labelledby="ai-title">
+        <h2 id="ai-title">IA local</h2>
+        <p class="summary">Gemini Nano resume las novedades de Moodle y responde a tus preguntas en Tareas → Asistente de estudio. Las consultas se procesan en este equipo.</p>
+        <button type="button" id="local-ai-toggle">Activar IA local</button>
+        <p id="local-ai-status" class="summary" role="status"></p>
+      </section>
+    </div>
   </section>
 </main>
 <footer><a href="./privacidad.html">Privacidad</a> · <a href="./condiciones.html">Condiciones de uso</a></footer>
