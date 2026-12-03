@@ -194,7 +194,8 @@ systemDark.addEventListener('change', applyTheme);
   .preferences .theme-options input { margin: 0; }
   .swatch { width: .9rem; height: .9rem; margin-left: auto; border-radius: 50%; border: 1px solid var(--line); }
   .preference-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); align-items: center; gap: .4rem; margin-top: .75rem; }
-  .preference-row select { width: 100%; font: inherit; min-height: 44px; padding: .4rem; border: 1px solid var(--field-border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
+  .preference-row select, #shared-month { width: 100%; font: inherit; min-height: 44px; padding: .4rem; border: 1px solid var(--field-border); border-radius: var(--control-radius); background: var(--surface); color: var(--text); }
+  .shared-date-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .6rem; }
   .account-settings { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
   label.remember-option { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
   .account-link { display: inline-flex; align-items: center; min-height: 44px; padding: var(--space-xs) .75rem; border-radius: var(--control-radius); font-weight: 650; }
@@ -458,7 +459,12 @@ systemDark.addEventListener('change', applyTheme);
           </form>
           <form id="shared-event">
             <label>Examen o actividad <input placeholder="Por ejemplo, Examen de Historia" name="title" maxlength="100" required></label>
-            <label>Fecha y hora <input name="date" type="datetime-local" required></label>
+            <div class="shared-date-fields">
+              <label>Día <input id="shared-day" type="number" min="1" max="31" inputmode="numeric" required></label>
+              <label>Mes <select id="shared-month" required><option value="">Elige el mes</option></select></label>
+              <label>Hora <input id="shared-time" type="time" required></label>
+            </div>
+            <small>Si el día ya pasó, se guardará para el año que viene.</small>
             <button>Añadir a la agenda</button>
           </form>
           <ul id="shared-items" aria-label="Actividades de la agenda seleccionada"></ul>
@@ -894,6 +900,7 @@ const key = 'agenda-campus-exams-v1';
 const moodleKey = 'agenda-campus-moodle-calendar-v1';
 const fullDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'full' });
 const shortDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+const sharedDateLabel = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const monthName = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' });
 const now = new Date();
 let exams = [];
@@ -1162,7 +1169,8 @@ function entries(id, items, empty, { allowDelete = false, newestFirst = false } 
       title.replaceChildren(link);
     }
     description.append(title);
-    const dateLabel = item.date ? (item.allDay ? fullDate : shortDate).format(item.date) : '';
+    const formatter = item.kind === 'shared' ? sharedDateLabel : item.allDay ? fullDate : shortDate;
+    const dateLabel = item.date ? formatter.format(item.date) : '';
     if (showPills) {
       const details = entryPills(item, dateLabel, { taskList, selectedDay });
       if (details.length) {
@@ -1378,12 +1386,31 @@ get('shared-login').onclick = () => openLoginDialog();
 get('shared-choice').onchange = changeAgendaView;
 get('personal-view').onchange = changeAgendaView;
 get('shared-view').onchange = () => { changeAgendaView(); refreshShared(); };
+const sharedMonthName = new Intl.DateTimeFormat('es-ES', { month: 'long' });
+for (let index = 0; index < 12; index++) {
+  get('shared-month').add(new Option(sharedMonthName.format(new Date(2000, index, 1)), String(index + 1)));
+}
+function sharedExerciseDate(day, month, time, today = new Date()) {
+  const nextYear = month < today.getMonth() + 1 || (month === today.getMonth() + 1 && day < today.getDate());
+  const [hours, minutes] = time.split(':').map(Number);
+  const date = new Date(today.getFullYear() + Number(nextYear), month - 1, day, hours, minutes);
+  if (date.getMonth() !== month - 1 || date.getDate() !== day || date.getHours() !== hours || date.getMinutes() !== minutes) return null;
+  return date;
+}
 for (const action of ['create', 'invite', 'event']) {
   const form = get('shared-' + action);
   form.onsubmit = event => {
     event.preventDefault();
     const input = { ...Object.fromEntries(new FormData(form)), action, id: get('shared-choice').value };
-    if (action === 'event') input.date = new Date(input.date).toISOString();
+    if (action === 'event') {
+      const date = sharedExerciseDate(get('shared-day').valueAsNumber, Number(get('shared-month').value), get('shared-time').value);
+      if (!date) {
+        sharedMessage('Esa combinación de día, mes y hora no existe. Revisa la fecha y la hora.', true);
+        get('shared-day').focus();
+        return;
+      }
+      input.date = date.toISOString();
+    }
     saveShared(input, form);
   };
 }
