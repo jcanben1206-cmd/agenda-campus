@@ -102,6 +102,13 @@ systemDark.addEventListener('change', applyTheme);
   .calendar-agenda li > div, #moodle-groups li > div { flex: 1 1 10rem; min-width: 0; }
   #moodle-groups li { flex-wrap: wrap; }
   .status { flex: 0 0 auto; font-size: .875rem; font-weight: 650; border-radius: .5rem; padding: .28rem .45rem; background: var(--status-bg); color: var(--status-text); }
+  #shared-items { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; column-gap: var(--space-md); }
+  #shared-items > li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; column-gap: inherit; }
+  #shared-items .status { justify-self: start; color: var(--blue); background: var(--control); }
+  @media (max-width: 32rem) {
+    #shared-items { grid-template-columns: minmax(0, 1fr) auto; }
+    #shared-items > li > div { grid-column: 1 / -1; }
+  }
   .done { background: var(--done-bg); color: var(--done-text); }
   .pending-task { background: var(--pending-bg); color: var(--pending-text); }
   .late-task { background: var(--late-bg); color: var(--late-text); }
