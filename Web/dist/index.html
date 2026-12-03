@@ -439,7 +439,8 @@ systemDark.addEventListener('change', applyTheme);
           <p class="summary" id="task-source">Pulsa Entrar con Moodle para ver tus entregas.</p>
           <button type="button" id="sync-tasks" hidden>Actualizar tareas</button>
           <button type="button" id="open-moodle-login">Entrar con Moodle</button>
-          <button type="button" data-open-classroom>Google Classroom</button>
+          <a class="account-link" href="https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fclassroom.google.com%2Fa%2Fnot-turned-in%2Fall" target="_blank" rel="noopener noreferrer">Ver mis tareas en Classroom</a>
+          <button type="button" data-open-classroom>Configurar Classroom</button>
         </div>
         <p class="summary" id="task-sync-status" role="status" hidden></p>
       </div>
@@ -590,8 +591,10 @@ systemDark.addEventListener('change', applyTheme);
       </section>
       <section class="account-settings" id="cuenta-classroom" aria-labelledby="classroom-title">
         <h2 id="classroom-title">Google Classroom</h2>
+        <p>Selecciona tu cuenta @g.educaand.es para ver las tareas de todas tus clases en Google Classroom, incluidas las que no tienen fecha. Allí puedes cambiar entre asignadas, sin entregar y completadas.</p>
+        <a class="account-link" id="classroom-official" href="https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fclassroom.google.com%2Fa%2Fnot-turned-in%2Fall" target="_blank" rel="noopener noreferrer">Ver mis tareas en Classroom</a>
         <details class="date-group" id="classroom-local">
-          <summary>Usar Classroom con EducaAnd sin conectar la cuenta</summary>
+          <summary>Guardar tareas o importar un calendario en este dispositivo</summary>
           <p>Si Google muestra «Acceso bloqueado», puedes guardar tus tareas en este navegador. Para la sincronización automática, tu centro debe autorizar Agenda Campus.</p>
           <form id="classroom-manual">
             <label>Tarea <input name="title" required maxlength="250"></label>
@@ -610,6 +613,14 @@ systemDark.addEventListener('change', applyTheme);
         <button type="button" id="classroom-sync">Conectar con Google</button>
         <button type="button" id="classroom-disconnect" hidden>Desconectar Classroom</button>
         <p class="summary" id="classroom-status" role="status"></p>
+        <details class="date-group">
+          <summary>Autorización de EducaAnd para mostrar las tareas dentro de Agenda Campus</summary>
+          <p>Si Google muestra «Acceso bloqueado», pulsa «Solicitar acceso» en esa pantalla. El administrador de Google Workspace de tu institución puede revisar la aplicación con estos datos.</p>
+          <p>Aplicación: Agenda Campus. Finalidad: mostrar las clases del alumno, sus tareas y sus estados de entrega. Acceso de solo lectura.</p>
+          <p id="classroom-client-info" style="overflow-wrap:anywhere"></p>
+          <p>Permisos solicitados: <code>classroom.courses.readonly</code> y <code>classroom.coursework.me.readonly</code>.</p>
+          <a href="./privacidad.html">Tratamiento de datos en Agenda Campus</a>
+        </details>
       </section>
     </div>
     <div class="settings-column">
@@ -647,6 +658,7 @@ systemDark.addEventListener('change', applyTheme);
 const get = id => document.getElementById(id);
 const privateServerSetting = 'agenda-campus-private-server';
 const classroomClientId = document.querySelector('meta[name="google-classroom-client-id"]').content.trim();
+get('classroom-client-info').textContent = classroomClientId ? 'ID de cliente OAuth: ' + classroomClientId : '';
 const classroomScopes = ['classroom.courses.readonly', 'classroom.coursework.me.readonly']
   .map(name => 'https://www.googleapis.com/auth/' + name);
 let classroomTasks = [];
@@ -790,7 +802,7 @@ for (const button of document.querySelectorAll('[data-open-classroom]')) {
     if (resumeDialog.open) resumeDialog.close();
     document.querySelector('nav button[data-page="settings"]').click();
     get('cuenta-classroom').scrollIntoView();
-    get('classroom-sync').focus();
+    get('classroom-official').focus();
   };
 }
 const privateServerSecret = 'agenda-campus-private-access-key';
