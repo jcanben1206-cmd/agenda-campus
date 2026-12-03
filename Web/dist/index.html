@@ -609,7 +609,7 @@ systemDark.addEventListener('change', applyTheme);
           <div id="classroom-local-list"></div>
           <p id="classroom-local-status" role="status"></p>
         </details>
-        <p class="summary">Consulta tus tareas y entregas de los cursos activos. La conexión dura mientras mantengas abierta esta página.</p>
+        <p class="summary">Con una cuenta autorizada, la agenda actualiza tus tareas y entregas cada 10 minutos mientras la página está visible. Cuando caduque el acceso, vuelve a conectar con Google.</p>
         <button type="button" id="classroom-sync">Conectar con Google</button>
         <button type="button" id="classroom-disconnect" hidden>Desconectar Classroom</button>
         <p class="summary" id="classroom-status" role="status"></p>
@@ -667,12 +667,16 @@ let classroomToken = '';
 let classroomExpiry = 0;
 let classroomGeneration = 0;
 let classroomRequest;
+let classroomLastAttempt = 0;
+const classroomRefreshInterval = 10 * 60 * 1000;
 let classroomLoaded = false;
 let classroomLibrary;
 
 function resetClassroom() {
   classroomGeneration++;
   classroomRequest?.abort();
+  classroomRequest = undefined;
+  classroomLastAttempt = 0;
   classroomToken = '';
   classroomExpiry = 0;
   classroomLoaded = false;
@@ -736,6 +740,7 @@ function classroomTask(course, work, submission) {
 }
 
 async function syncClassroom() {
+  if (classroomRequest) return;
   const generation = ++classroomGeneration;
   const button = get('classroom-sync');
   const status = get('classroom-status');
@@ -745,6 +750,7 @@ async function syncClassroom() {
   get('classroom-disconnect').hidden = false;
   const controller = new AbortController();
   classroomRequest = controller;
+  classroomLastAttempt = Date.now();
   try {
     if (!classroomToken || Date.now() >= classroomExpiry) {
       const result = await new Promise((resolve, reject) => {
@@ -787,6 +793,7 @@ async function syncClassroom() {
   } finally {
     controller.abort();
     if (generation === classroomGeneration) {
+      classroomRequest = undefined;
       button.disabled = false;
       button.textContent = classroomToken && Date.now() < classroomExpiry ? 'Actualizar Classroom' : 'Conectar con Google';
       get('classroom-disconnect').hidden = !classroomToken;
@@ -794,7 +801,20 @@ async function syncClassroom() {
   }
 }
 
+function refreshClassroomIfDue() {
+  if (document.hidden || !navigator.onLine || !classroomToken || classroomRequest) return;
+  if (Date.now() >= classroomExpiry) {
+    get('classroom-sync').textContent = 'Conectar con Google';
+    get('classroom-status').textContent = 'El acceso ha caducado. Conecta con Google para reanudar las actualizaciones.';
+    return;
+  }
+  if (Date.now() - classroomLastAttempt >= classroomRefreshInterval) syncClassroom();
+}
+
 resetClassroom();
+setInterval(refreshClassroomIfDue, 30000);
+document.addEventListener('visibilitychange', refreshClassroomIfDue);
+window.addEventListener('online', refreshClassroomIfDue);
 get('classroom-sync').onclick = syncClassroom;
 get('classroom-disconnect').onclick = () => { resetClassroom(); render(); };
 for (const button of document.querySelectorAll('[data-open-classroom]')) {
