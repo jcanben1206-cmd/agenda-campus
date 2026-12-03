@@ -1,5 +1,17 @@
 # Agenda Campus
 
+## Google Classroom en la web
+
+En **Ajustes → Google Classroom**, pulsa **Conectar con Google** y selecciona tu cuenta de alumno. También puedes acceder desde la pantalla inicial con **Usar Google Classroom**. En **Tareas** verás la asignatura, el plazo y el estado de cada entrega. El título abre la actividad en Classroom. Las actividades con plazo aparecen en tu calendario personal y las demás en **Sin fecha límite**. Pulsa **Actualizar Classroom** para consultar los cambios. Al recargar la página o desconectar Classroom se borran de la memoria de la página las tareas de Google y el token.
+
+Para activar la conexión en GitHub Pages:
+
+1. En Google Cloud habilita **Google Classroom API** y configura la pantalla de consentimiento. Añade los permisos de lectura `https://www.googleapis.com/auth/classroom.courses.readonly` y `https://www.googleapis.com/auth/classroom.coursework.me.readonly`. Si el proyecto externo está en pruebas, añade las cuentas de prueba autorizadas.
+2. Crea un cliente OAuth de tipo **Aplicación web**. En **Orígenes autorizados de JavaScript** añade el origen de Pages, por ejemplo `https://jcanben1206-cmd.github.io`, sin la ruta del repositorio. Para pruebas locales añade el origen con su puerto.
+3. En GitHub, abre **Settings → Secrets and variables → Actions → Variables** y crea `GOOGLE_CLASSROOM_CLIENT_ID` con el ID público del cliente web. Ejecuta **Publish Agenda Campus** para incorporarlo a la web publicada. Para probar en local, introduce el ID en el atributo `content` de la etiqueta `google-classroom-client-id` de `Web/dist/index.html`.
+
+La conexión usa el [flujo de autorización de Google Identity Services para aplicaciones web](https://developers.google.com/identity/oauth2/web/guides/use-token-model).
+
 ## Avisos con la agenda cerrada
 
 El flujo **Check Moodle in the background** está programado cada cinco minutos para la cuenta del propietario configurada en Render. GitHub puede retrasar las ejecuciones. Render inicia sesión en EducaAnd con las credenciales configuradas allí y consulta la API del calendario de Moodle. GitHub identifica cada ejecución ante Render y conserva el calendario, las entregas y las suscripciones push en un artefacto cifrado. La primera lectura establece la referencia para los avisos.

@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="google-classroom-client-id" content="">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" id="theme-color" content="#f6f3eb">
@@ -377,6 +378,7 @@ systemDark.addEventListener('change', applyTheme);
   <div class="login-brand"><img class="logo" src="./icons/agenda-campus-192.png" alt=""> Agenda Campus</div>
   <div class="bar"><h2 id="resume-title">Iniciar sesión</h2><button type="button" id="close-resume">Cerrar</button></div>
   <div id="resume-fields"></div>
+  <button type="button" data-open-classroom>Usar Google Classroom</button>
 </dialog>
 <nav aria-label="Secciones">
   <button type="button" data-page="tasks" aria-current="page">Tareas</button>
@@ -438,6 +440,7 @@ systemDark.addEventListener('change', applyTheme);
           <p class="summary" id="task-source">Pulsa Entrar con Moodle para ver tus entregas.</p>
           <button type="button" id="sync-tasks" hidden>Actualizar tareas</button>
           <button type="button" id="open-moodle-login">Entrar con Moodle</button>
+          <button type="button" data-open-classroom>Google Classroom</button>
         </div>
         <p class="summary" id="task-sync-status" role="status" hidden></p>
       </div>
@@ -546,6 +549,13 @@ systemDark.addEventListener('change', applyTheme);
         <select id="week-start"><option value="1">Lunes</option><option value="0">Domingo</option></select>
       </label>
     </div>
+    <section class="account-settings" id="cuenta-classroom" aria-labelledby="classroom-title">
+      <h2 id="classroom-title">Google Classroom</h2>
+      <p class="summary">Consulta tus tareas y entregas de los cursos activos. La conexión dura mientras mantengas abierta esta página.</p>
+      <button type="button" id="classroom-sync">Conectar con Google</button>
+      <button type="button" id="classroom-disconnect" hidden>Desconectar Classroom</button>
+      <p class="summary" id="classroom-status" role="status"></p>
+    </section>
     <section class="account-settings" id="cuenta-moodle" aria-labelledby="account-title">
       <h2 id="account-title">Cuenta de Moodle Sevilla</h2>
       <p class="summary">Con la agenda abierta, el servidor revisa Moodle aproximadamente cada 10 minutos.</p>
@@ -613,9 +623,156 @@ systemDark.addEventListener('change', applyTheme);
     </section>
   </section>
 </main>
+<footer><a href="./privacidad.html">Privacidad</a> · <a href="./condiciones.html">Condiciones de uso</a></footer>
 <script>
 const get = id => document.getElementById(id);
 const privateServerSetting = 'agenda-campus-private-server';
+const classroomClientId = document.querySelector('meta[name="google-classroom-client-id"]').content.trim();
+const classroomScopes = ['classroom.courses.readonly', 'classroom.coursework.me.readonly']
+  .map(name => 'https://www.googleapis.com/auth/' + name);
+let classroomTasks = [];
+let classroomToken = '';
+let classroomExpiry = 0;
+let classroomGeneration = 0;
+let classroomRequest;
+let classroomLoaded = false;
+let classroomLibrary;
+
+function resetClassroom() {
+  classroomGeneration++;
+  classroomRequest?.abort();
+  classroomToken = '';
+  classroomExpiry = 0;
+  classroomLoaded = false;
+  classroomTasks = [];
+  get('classroom-sync').disabled = !classroomClientId;
+  get('classroom-sync').textContent = 'Conectar con Google';
+  get('classroom-disconnect').hidden = true;
+  get('classroom-status').textContent = classroomClientId ? '' : 'Pendiente de configuración por el administrador de Agenda Campus.';
+}
+
+function prepareClassroom() {
+  if (!classroomClientId || window.google?.accounts?.oauth2 || classroomLibrary) return;
+  classroomLibrary = document.createElement('script');
+  classroomLibrary.src = 'https://accounts.google.com/gsi/client';
+  classroomLibrary.async = true;
+  get('classroom-sync').disabled = true;
+  get('classroom-status').textContent = 'Cargando el acceso de Google…';
+  classroomLibrary.onload = () => {
+    get('classroom-sync').disabled = false;
+    get('classroom-status').textContent = '';
+  };
+  classroomLibrary.onerror = () => {
+    classroomLibrary.remove();
+    classroomLibrary = null;
+    get('classroom-sync').disabled = false;
+    get('classroom-status').textContent = 'No se pudo cargar Google. Comprueba la conexión y vuelve a intentarlo.';
+  };
+  document.head.append(classroomLibrary);
+}
+
+async function classroomPages(path, params, key, token, signal) {
+  const values = [];
+  let pageToken;
+  do {
+    const url = new URL('https://classroom.googleapis.com/v1/' + path);
+    url.search = new URLSearchParams(params);
+    if (pageToken) url.searchParams.set('pageToken', pageToken);
+    const response = await fetch(url, { headers: { Authorization: 'Bearer ' + token }, signal });
+    if (!response.ok) {
+      if (response.status === 401) throw Object.assign(new Error('El acceso ha caducado. Vuelve a conectar con Google.'), {status: 401});
+      if (response.status === 403) throw new Error('Google ha denegado la lectura. Revisa los permisos de Classroom con tu centro.');
+      throw new Error('No se pudo consultar Classroom. Vuelve a intentarlo.');
+    }
+    const data = await response.json();
+    values.push(...(data[key] || []));
+    pageToken = data.nextPageToken;
+  } while (pageToken);
+  return values;
+}
+
+function classroomTask(course, work, submission) {
+  const d = work.dueDate;
+  const t = work.dueTime;
+  const date = !d ? null : t ? new Date(Date.UTC(d.year, d.month - 1, d.day, t.hours || 0, t.minutes || 0, t.seconds || 0))
+    : new Date(d.year, d.month - 1, d.day);
+  const state = submission?.state;
+  const status = ['TURNED_IN', 'RETURNED'].includes(state) ? 'submitted' :
+    ['NEW', 'CREATED', 'RECLAIMED_BY_STUDENT'].includes(state) ? 'pending' : 'unknown';
+  const link = [work.alternateLink, submission?.alternateLink].find(url => typeof url === 'string' && url.startsWith('https://classroom.google.com/'));
+  return { kind: 'classroom', title: work.title, course: course.name, date, allDay: !t, state: status, link };
+}
+
+async function syncClassroom() {
+  const generation = ++classroomGeneration;
+  const button = get('classroom-sync');
+  const status = get('classroom-status');
+  const oauth = window.google?.accounts?.oauth2;
+  if (!oauth) { prepareClassroom(); return; }
+  button.disabled = true;
+  get('classroom-disconnect').hidden = false;
+  const controller = new AbortController();
+  classroomRequest = controller;
+  try {
+    if (!classroomToken || Date.now() >= classroomExpiry) {
+      const result = await new Promise((resolve, reject) => {
+        const client = oauth.initTokenClient({ client_id: classroomClientId, scope: classroomScopes.join(' '),
+          callback: resolve, error_callback: () => reject(new Error('No se completó el acceso a Google. Puedes volver a intentarlo.')) });
+        client.requestAccessToken({ prompt: 'select_account' });
+      });
+      if (generation !== classroomGeneration) return;
+      if (!result.access_token || !oauth.hasGrantedAllScopes(result, ...classroomScopes)) {
+        throw new Error('Autoriza la lectura de cursos y tareas para conectar Classroom.');
+      }
+      classroomToken = result.access_token;
+      classroomExpiry = Date.now() + Number(result.expires_in) * 1000 - 30000;
+      classroomTasks = [];
+      classroomLoaded = false;
+      render();
+    }
+    status.textContent = 'Consultando cursos y entregas…';
+    const list = (path, params, key) => classroomPages(path, params, key, classroomToken, controller.signal);
+    const courses = await list('courses', {studentId: 'me', courseStates: 'ACTIVE'}, 'courses');
+    const tasks = [];
+    for (const course of courses) {
+      const path = 'courses/' + encodeURIComponent(course.id) + '/courseWork';
+      const [work, submissions] = await Promise.all([
+        list(path, {courseWorkStates: 'PUBLISHED'}, 'courseWork'),
+        list(path + '/-/studentSubmissions', {userId: 'me'}, 'studentSubmissions')
+      ]);
+      const byWork = new Map(submissions.map(entry => [entry.courseWorkId, entry]));
+      for (const entry of work) tasks.push(classroomTask(course, entry, byWork.get(entry.id)));
+    }
+    if (generation !== classroomGeneration) return;
+    classroomTasks = tasks;
+    classroomLoaded = true;
+    status.textContent = tasks.length ? 'Tareas sincronizadas: ' + tasks.length + '.' : 'No hay tareas en tus cursos activos.';
+    render();
+  } catch (error) {
+    if (generation !== classroomGeneration) return;
+    if (error.status === 401) classroomExpiry = 0;
+    status.textContent = error instanceof TypeError ? 'No se pudo consultar Google. Comprueba tu conexión.' : error.message;
+  } finally {
+    controller.abort();
+    if (generation === classroomGeneration) {
+      button.disabled = false;
+      button.textContent = classroomToken && Date.now() < classroomExpiry ? 'Actualizar Classroom' : 'Conectar con Google';
+      get('classroom-disconnect').hidden = !classroomToken;
+    }
+  }
+}
+
+resetClassroom();
+get('classroom-sync').onclick = syncClassroom;
+get('classroom-disconnect').onclick = () => { resetClassroom(); render(); };
+for (const button of document.querySelectorAll('[data-open-classroom]')) {
+  button.onclick = () => {
+    if (resumeDialog.open) resumeDialog.close();
+    document.querySelector('nav button[data-page="settings"]').click();
+    get('cuenta-classroom').scrollIntoView();
+    get('classroom-sync').focus();
+  };
+}
 const privateServerSecret = 'agenda-campus-private-access-key';
 const privateCalendarPrefix = 'agenda-campus-private-calendar-v1:';
 const localEducaAnd = location.origin === 'http://127.0.0.1:8772';
@@ -1163,6 +1320,7 @@ function entryPills(item, dateLabel, { taskList, selectedDay }) {
   const date = due || (!selectedDay ? dateLabel : '');
   const time = selectedDay && !item.allDay ? item.date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
   return [
+    item.kind === 'classroom' && { text: 'Classroom' },
     course && { text: course, kind: 'course' },
     date && { text: item.assignmentId ? 'Fecha límite: ' + date : date, kind: 'date' },
     opens && { text: 'Apertura: ' + opens },
@@ -1182,9 +1340,9 @@ function entries(id, items, empty, { allowDelete = false, newestFirst = false } 
     const row = nodes('li', '');
     const description = nodes('div', '');
     const title = nodes('strong', item.title);
-    if (item.assignmentId) {
+    if (item.assignmentId || (item.kind === 'classroom' && item.link)) {
       const link = nodes('a', item.title);
-      link.href = 'https://educacionadistancia.juntadeandalucia.es/centros/sevilla/mod/assign/view.php?id=' + item.assignmentId;
+      link.href = item.kind === 'classroom' ? item.link : 'https://educacionadistancia.juntadeandalucia.es/centros/sevilla/mod/assign/view.php?id=' + item.assignmentId;
       link.target = '_blank';
       link.rel = 'noopener noreferrer';
       title.replaceChildren(link);
@@ -1211,7 +1369,7 @@ function entries(id, items, empty, { allowDelete = false, newestFirst = false } 
         if (window.confirm('¿Eliminar este examen?')) save(exams.filter(exam => exam.id !== item.id));
       });
       row.append(remove);
-    } else if (item.assignmentId) {
+    } else if (item.assignmentId || item.kind === 'classroom') {
       const { label, tone } = taskBadge(item);
       row.append(nodes('span', label, 'status ' + tone));
     } else if (item.kind === 'moodle') {
@@ -1269,10 +1427,10 @@ function renderCalendar(all) {
     if (dayKey === todayKey) button.setAttribute('aria-current', 'date');
     const count = dayItems.length;
     button.setAttribute('aria-label', [fullDate.format(date), ...dayItems.map(item =>
-      item.assignmentId ? item.title + ' (' + taskBadge(item).label + ')' : item.title)].join(', '));
+      (item.assignmentId || item.kind === 'classroom') ? item.title + ' (' + taskBadge(item).label + ')' : item.title)].join(', '));
     button.setAttribute('aria-pressed', String(dayKey === dateKey(selected)));
     for (const item of dayItems.slice(0, 2)) {
-      const tone = item.assignmentId ? taskBadge(item).tone : '';
+      const tone = (item.assignmentId || item.kind === 'classroom') ? taskBadge(item).tone : '';
       button.append(nodes('span', item.title, 'day-event ' + tone));
     }
     if (count > 2) button.append(nodes('span', '+' + (count - 2) + ' más', 'day-more'));
@@ -1498,7 +1656,7 @@ async function askStudy(question) {
   clearStudyAnswer();
   const answer = get('study-answer');
   if (!studyLoaded) {
-    answer.textContent = 'Carga tus tareas de Moodle para consultar tus entregas.';
+    answer.textContent = 'Carga tus tareas de Moodle o Classroom para consultar tus entregas.';
     return;
   }
   const now = new Date();
@@ -1578,7 +1736,8 @@ function render() {
     catch { return true; }
   };
   const synced = (restTasks?.filter(item => item.date) ?? [...syncedMonths.values()].flatMap(snapshot => snapshot.events)).filter(kept);
-  const withoutDate = (restTasks ?? []).filter(item => !item.date && kept(item));
+  const classroomDated = classroomTasks.filter(item => item.date);
+  const withoutDate = [...(restTasks ?? []).filter(kept), ...classroomTasks].filter(item => !item.date);
   const undated = withoutDate.filter(item =>
     (!get('pending').checked || ['pending', 'draft'].includes(item.state)));
   get('task-undated-group').hidden = !undated.length;
@@ -1589,14 +1748,14 @@ function render() {
       assignments.set(item.assignmentId, item);
     }
   }
-  const realTasks = [...assignments.values()];
+  const realTasks = [...assignments.values(), ...classroomDated];
   const pending = realTasks.filter(task => ['pending', 'draft'].includes(task.state));
-  const completed = realTasks.filter(task => isSubmitted(task) && isVisible(task));
+  const completed = realTasks.filter(task => isSubmitted(task) && (task.kind === 'classroom' || isVisible(task)));
   const unknown = realTasks.filter(task => task.state === 'unknown');
   const late = pending.filter(item => isPast(item, current));
   const received = restTasks !== null || moodleLoaded || syncedMonths.size > 0;
   studyTasks = [...realTasks, ...withoutDate];
-  studyLoaded = restTasks !== null || syncedMonths.size > 0;
+  studyLoaded = classroomLoaded || restTasks !== null || syncedMonths.size > 0;
   const snapshot = JSON.stringify([personalKey('study'), today, studyLoaded, studyTasks.map(item =>
     [item.title,item.course,item.date,item.state,item.allDay])]);
   if (studySnapshot !== snapshot) { clearStudyAnswer(); studySnapshot = snapshot; }
@@ -1610,7 +1769,7 @@ function render() {
   } else if (privatePassword || syncedMonths.size) {
     taskSource = 'Pulsa Actualizar tareas para consultar los cambios en Moodle.';
   }
-  get('task-source').textContent = taskSource;
+  get('task-source').textContent = classroomLoaded ? [received ? taskSource : '', 'Classroom actualizado en esta pestaña.'].filter(Boolean).join(' ') : taskSource;
   entries('task-upcoming', pending.filter(task => !isPast(task, current)), 'Sin próximas entregas.');
   entries('task-late', late, 'Sin entregas vencidas.', { newestFirst: true });
   get('task-completed').hidden = get('pending').checked;
@@ -1635,7 +1794,7 @@ function render() {
   entries('moodle-upcoming', realEvents.filter(item => !isPast(item, current) && item.date < end),
     'Sin próximos eventos en este periodo.');
   entries('moodle-late', realEvents.filter(item => isPast(item, current)), 'Sin eventos vencidos.', { newestFirst: true });
-  renderCalendar(sharedView ? (group?.events || []).map(sharedEntry) : [...exams, ...realEvents]);
+  renderCalendar(sharedView ? (group?.events || []).map(sharedEntry) : [...exams, ...realEvents, ...classroomDated]);
 }
 
 const sections = [...document.querySelectorAll('nav button')];
@@ -1649,6 +1808,7 @@ for (const button of sections) {
       else entry.removeAttribute('aria-current');
     }
     if (changed && window.matchMedia('(max-width: 42rem)').matches) window.scrollTo(0, 0);
+    if (button.dataset.page === 'settings') prepareClassroom();
     if (changed && ['exams', 'calendar'].includes(button.dataset.page)) refreshExams();
     if (changed && button.dataset.page === 'calendar') refreshShared();
   });
@@ -1900,6 +2060,7 @@ get('active-remember').addEventListener('change', event => {
 });
 
 function resetCalendarView() {
+  resetClassroom();
   get('personal-view').checked = true;
   get('shared-choice').disabled = false;
   clearStudyAnswer();
