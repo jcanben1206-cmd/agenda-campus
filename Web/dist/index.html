@@ -33,6 +33,7 @@ systemDark.addEventListener('change', applyTheme);
     --page: #f6f3eb; --surface: #fffcf6; --text: #202634; --blue: #2946a3; --line: #dedad1; --muted: #535c6c;
     --soft: #f1eee6; --control: #e9edf9; --control-text: #233b85; --hover: #dce4f7; --agenda: #faf7ef;
     --primary-bg: #2946a3; --primary-text: #fff; --primary-hover: #20377f; --focus: #304dab;
+    --course-bg: #ece5fa; --course-text: #503478; --date-bg: #d7eff0; --date-text: #16535c;
     --pill-bg: #efede7; --field-border: #7a8294; --status-bg: #e9ebef; --status-text: #414b5b; --done-bg: #e1f5ea; --done-text: #1a6040;
     --pending-bg: #ffedd5; --pending-text: #8a3b0d; --late-bg: #fee2e2; --late-text: #9b2020;
     --backdrop: rgb(8 15 32 / 60%);
@@ -44,6 +45,7 @@ systemDark.addEventListener('change', applyTheme);
     --page: #080f20; --surface: #111d32; --text: #edf2fa; --blue: #a9bcff; --line: #34425a; --muted: #bdc8db;
     --soft: #1b2940; --control: #243456; --control-text: #dce5ff; --hover: #30456c; --agenda: #152238;
     --primary-bg: #a9bcff; --primary-text: #121f40; --primary-hover: #c2cfff; --focus: #b7c7ff;
+    --course-bg: #463551; --course-text: #f0daff; --date-bg: #21454d; --date-text: #bdeff1;
     --pill-bg: #243148; --field-border: #778ba9; --status-bg: #303b4e; --status-text: #e1e8f4; --done-bg: #224537; --done-text: #bcebd1;
     --pending-bg: #573518; --pending-text: #ffdfb9; --late-bg: #592a32; --late-text: #ffd0d1;
   }
@@ -98,6 +100,8 @@ systemDark.addEventListener('change', applyTheme);
   .meta { display: block; color: var(--muted); font-size: .9rem; margin-top: .25rem; }
   .entry-pills { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-xs); }
   .entry-pill { max-width: 100%; padding: .2rem .5rem; border-radius: .5rem; background: var(--pill-bg); color: var(--text); font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
+  .entry-pill.course { background: var(--course-bg); color: var(--course-text); }
+  .entry-pill.date { background: var(--date-bg); color: var(--date-text); }
   .calendar-agenda li > div, #moodle-groups li > div { flex: 1 1 10rem; min-width: 0; }
   #moodle-groups li { flex-wrap: wrap; }
   .status { flex: 0 0 auto; font-size: .875rem; font-weight: 650; border-radius: .5rem; padding: .28rem .45rem; background: var(--status-bg); color: var(--status-text); }
@@ -1123,11 +1127,11 @@ function entryPills(item, dateLabel, { taskList, selectedDay }) {
   const date = due || (!selectedDay ? dateLabel : '');
   const time = selectedDay && !item.allDay ? item.date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
   return [
-    course,
-    date && (item.assignmentId ? 'Fecha límite: ' + date : date),
-    opens && 'Apertura: ' + opens,
-    closes && closes !== date && 'Cierre: ' + closes,
-    time
+    course && { text: course, kind: 'course' },
+    date && { text: item.assignmentId ? 'Fecha límite: ' + date : date, kind: 'date' },
+    opens && { text: 'Apertura: ' + opens },
+    closes && closes !== date && { text: 'Cierre: ' + closes },
+    time && { text: time, kind: 'date' }
   ].filter(Boolean);
 }
 
@@ -1155,7 +1159,7 @@ function entries(id, items, empty, { allowDelete = false, newestFirst = false } 
       const details = entryPills(item, dateLabel, { taskList, selectedDay });
       if (details.length) {
         const pills = nodes('div', '', 'entry-pills');
-        pills.append(...details.map(detail => nodes('span', detail, 'entry-pill')));
+        pills.append(...details.map(({ text, kind }) => nodes('span', text, kind ? 'entry-pill ' + kind : 'entry-pill')));
         description.append(pills);
       }
     } else {
