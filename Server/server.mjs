@@ -1,3 +1,6 @@
+import { calendarSession, payload, sync } from './calendar-sync.mjs';
+import { validPlan, syncPlan } from './planner.mjs';
+import { pool } from './database.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -7,6 +10,15 @@ import { syncExams, validExamChanges } from './exams.mjs';
 import { CalendarError, moodleAccountKey, prepareSharedCalendars, sharedCalendars } from './shared-calendars.mjs';
 
 const local = process.argv.includes('--local');
+let localStore;
+if (local && !pool) {
+  try {
+    const { openLocalStore } = await import('./local-store.mjs');
+    localStore = openLocalStore();
+  } catch {
+    console.warn('No se pudo abrir SQLite. El navegador conservará los cambios pendientes.');
+  }
+}
 if (!local) prepareSharedCalendars().then(
   () => console.info('Agendas compartidas: almacenamiento preparado.'),
   () => console.warn('Agendas compartidas: almacenamiento pendiente. Se reintentará al abrir una agenda.')
@@ -27,37 +39,6 @@ const loginAttempts = new Map();
 const sessionLifetime = 12 * 60 * 60 * 1000;
 const loginWindow = 15 * 60 * 1000;
 let activeLogins = 0;
-
-function calendarSession(moodle) {
-  return { moodle, cache: { months: [], assignments: {}, taskDetails: {} }, lastCheck: 0, running: undefined };
-}
-
-function payload(session) {
-  return { ...session.cache, refresh: session.lastCheck ? { status: 'ok', checkedAt: session.lastCheck } : null };
-}
-
-function sync(session, automatic) {
-  if (session.running) return session.running;
-  const freshness = automatic ? 10 * 60 * 1000 : 15000;
-  if (session.lastCheck && Date.now() - session.lastCheck < freshness) return Promise.resolve(payload(session));
-  session.running = session.moodle.snapshot(session.cache.assignments, session.cache.taskDetails).then(next => {
-    const previous = new Map(session.cache.months.map(month => [month.month, month]));
-    const checkedAt = Date.now();
-    const months = next.months.map(month => {
-      const existing = previous.get(month.month);
-      return JSON.stringify(existing?.events) === JSON.stringify(month.events)
-        ? existing : { ...month, updatedAt: checkedAt };
-    });
-    const olderIds = new Set(months.filter(month => !next.months.some(fresh => fresh.month === month.month))
-      .flatMap(month => month.events.map(event => event.assignmentId).filter(Boolean)));
-    const retain = (saved, latest) => ({ ...Object.fromEntries(Object.entries(saved).filter(([id]) => olderIds.has(id))), ...latest });
-    session.cache = { months, assignments: retain(session.cache.assignments, next.assignments),
-      taskDetails: retain(session.cache.taskDetails, next.taskDetails) };
-    session.lastCheck = checkedAt;
-    return payload(session);
-  }).finally(() => { session.running = undefined; });
-  return session.running;
-}
 
 function prune(now) {
   for (const [key, session] of accounts) if (session.expires <= now) accounts.delete(key);
@@ -118,7 +99,7 @@ async function login(request, response) {
     session.backgroundOwner = !local && entry.username.toLowerCase() === MOODLE_USERNAME.trim().toLowerCase();
     session.expires = Date.now() + (entry.remember ? 30 * 86400000 : sessionLifetime);
     accounts.set(hash('Bearer ' + token).toString('hex'), session);
-    return send(response, 200, { accountId, token, expires: session.expires, backgroundOwner: session.backgroundOwner,
+    return send(response, 200, { accountId, token, expires: session.expires, backgroundOwner: session.backgroundOwner, localOnly: local && !pool,
       calendar: session.backgroundOwner && owner.lastCheck ? payload(owner) : undefined });
   } catch (error) {
     const [status, reason, message] = loginFailure(error);
@@ -145,6 +126,13 @@ createServer(async (request, response) => {
     if (headers.host !== '127.0.0.1:8772') return send(response, 403, { error: 'Dirección local incorrecta.' });
     if (url.startsWith('/api/background/')) return send(response, 404, { error: 'Función no disponible en local.' });
     const files = new Map([['/', ['index.html', 'text/html; charset=utf-8']],
+      ['/privacidad.html', ['privacidad.html', 'text/html; charset=utf-8']],
+      ['/condiciones.html', ['condiciones.html', 'text/html; charset=utf-8']],
+      ...[32,180,192,512].map(size => {
+        const icon = 'icons/agenda-campus-' + size + '.png';
+        return ['/' + icon, [icon, 'image/png']];
+      }),
+      ['/planner.js', ['planner.js', 'text/javascript; charset=utf-8']],
       ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']]]);
     if (method === 'GET' && files.has(url)) {
       const [name, type] = files.get(url);
@@ -156,7 +144,7 @@ createServer(async (request, response) => {
     }
   }
   if (method === 'GET' && url === '/health') {
-    return send(response, 200, { ok: true, revision: process.env.RENDER_GIT_COMMIT || null, calendarApi: true });
+    return send(response, 200, { ok: true, revision: process.env.RENDER_GIT_COMMIT || null, calendarApi: true, localAgenda: local });
   }
   if (method === 'POST' && url === '/api/background/sync') {
     if (!await isScheduledRequest(headers.authorization)) return send(response, 401, { error: 'Comprobación no autorizada.' });
@@ -176,7 +164,7 @@ createServer(async (request, response) => {
     }
   }
   if (!['/api/calendar', '/api/sync', '/api/auto-sync', '/api/login', '/api/logout', '/api/exams',
-    '/api/shared-calendars', '/api/background/key', '/api/background/subscribe'].includes(url)) {
+    '/api/planner', '/api/shared-calendars', '/api/background/key', '/api/background/subscribe'].includes(url)) {
     return send(response, 404, { error: 'Ruta desconocida.' });
   }
   if (headers.origin !== agendaOrigin && !(local && method === 'GET' && !headers.origin)) return send(response, 403, { error: 'Origen no autorizado.' });
@@ -198,6 +186,20 @@ createServer(async (request, response) => {
   const isOwner = !local && timingSafeEqual(supplied, digest);
   prune(Date.now());
   const account = accounts.get(accountKey);
+  if (url === '/api/planner') {
+    if (!account) return send(response, 401, { error: 'Inicia sesión con Moodle.' });
+    if (method !== 'POST') return send(response, 405, { error: 'Método no permitido.' });
+    try {
+      const input = await readJson(request, 524288);
+      if (!input || !Number.isSafeInteger(input.revision) || input.revision < 0 ||
+          ('items' in input && !validPlan(input.items))) {
+        return send(response, 400, { error: 'Plan no válido.' });
+      }
+      const result = localStore ? localStore.plan(account.examOwner, input)
+        : await syncPlan(pool, account.examOwner, input);
+      return send(response, result.conflict ? 409 : 200, result);
+    } catch { return send(response, 503, { error: 'Planificador sin conexión.' }); }
+  }
   if (url === '/api/shared-calendars') {
     if (!account) return send(response, 401, { error: 'Entra con Moodle para usar los calendarios conjuntos.' });
     if (method !== 'POST') return send(response, 405, { error: 'Método no permitido.' });
@@ -216,7 +218,9 @@ createServer(async (request, response) => {
     try {
       const input = await readJson(request, 131072);
       if (!validExamChanges(input?.changes)) return send(response, 400, { error: 'Datos de examen no válidos.' });
-      return send(response, 200, { exams: await syncExams(account.examOwner, input.changes) });
+      const exams = localStore ? localStore.exams(account.examOwner, input.changes)
+        : await syncExams(account.examOwner, input.changes);
+      return send(response, 200, { exams, localOnly: Boolean(localStore) });
     } catch { return send(response, 503, { error: 'No se pudo sincronizar el calendario de exámenes.' }); }
   }
   if (url === '/api/background/key' || url === '/api/background/subscribe') {
@@ -240,7 +244,8 @@ createServer(async (request, response) => {
   if (method === 'GET' && url === '/api/calendar') return send(response, 200, payload(session));
   if (method !== 'POST' || url === '/api/calendar') return send(response, 405, { error: 'Método no permitido.' });
   try {
-    return send(response, 200, await sync(session, url === '/api/auto-sync'));
+    const result = await sync(session, url === '/api/auto-sync', headers.accept === 'application/vnd.agenda.preview+json');
+    return send(response, result.refresh.status === 'preview' ? 202 : 200, result);
   } catch (error) {
     if (!isOwner && error instanceof MoodleLoginRequired) {
       accounts.delete(accountKey);

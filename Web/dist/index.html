@@ -5,7 +5,7 @@
 <meta name="google-classroom-client-id" content="">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" id="theme-color" content="#f6f3eb">
+<meta name="theme-color" id="theme-color" content="#f6f7f3">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/agenda-campus-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/agenda-campus-180.png">
@@ -16,7 +16,7 @@ function readPreference(key, fallback) {
   try { return localStorage.getItem('agenda-campus-' + key) ?? fallback; }
   catch { return fallback; }
 }
-const themeColors = { light: '#f6f3eb', dark: '#080f20', forest: '#edf4ed', lavender: '#292335', clay: '#32251f' };
+const themeColors = { light: '#f6f7f3', dark: '#080f20', forest: '#edf4ed', lavender: '#292335', clay: '#32251f' };
 const systemDark = matchMedia('(prefers-color-scheme: dark)');
 let chosenTheme = readPreference('theme', 'system');
 if (chosenTheme !== 'system' && !Object.hasOwn(themeColors, chosenTheme)) chosenTheme = 'system';
@@ -31,9 +31,9 @@ systemDark.addEventListener('change', applyTheme);
 <style>
   :root {
     color-scheme: light; font-family: system-ui, sans-serif; color: var(--text); background: var(--page);
-    --page: #f6f3eb; --surface: #fffcf6; --text: #202634; --blue: #2946a3; --line: #dedad1; --muted: #535c6c;
+    --page: #f6f7f3; --surface: #fffcf6; --text: #202634; --blue: #216454; --line: #dedad1; --muted: #535c6c;
     --soft: #f1eee6; --control: #e9edf9; --control-text: #233b85; --hover: #dce4f7; --agenda: #faf7ef;
-    --primary-bg: #2946a3; --primary-text: #fff; --primary-hover: #20377f; --focus: #304dab;
+    --primary-bg: #216454; --primary-text: #fff; --primary-hover: #20377f; --focus: #304dab;
     --pill-bg: #efede7; --field-border: #7a8294; --status-bg: #e9ebef; --status-text: #414b5b; --done-bg: #e1f5ea; --done-text: #1a6040;
     --pending-bg: #ffedd5; --pending-text: #8a3b0d; --late-bg: #fee2e2; --late-text: #9b2020;
     --backdrop: rgb(8 15 32 / 60%);
@@ -72,17 +72,12 @@ systemDark.addEventListener('change', applyTheme);
   body { margin: 0 auto; max-width: 58rem; padding: 1.5rem clamp(1rem, 4vw, 3rem) 3rem; }
   header { display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); font-weight: 750; font-size: 1.125rem; }
   .logo { display: grid; place-items: center; background: var(--primary-bg); color: var(--primary-text); width: 2.25rem; height: 2.25rem; border-radius: var(--control-radius); }
-  .hero { display: flex; flex-wrap: wrap; align-items: baseline; gap: .125rem var(--space-md); padding-block: var(--space-xs); }
   h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; letter-spacing: -.04em; }
   h2 { margin: 0; font-size: 1.4rem; letter-spacing: -.025em; }
   p { line-height: 1.5; }
-  .hero p { margin: 0; color: var(--muted); }
   #new-tasks-notice { flex-basis: 100%; color: var(--blue); font-weight: 650; }
-  nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; background: var(--soft); border: 1px solid var(--line); padding: .25rem; border-radius: var(--panel-radius); margin: var(--space-md) 0; }
   button, input { font: inherit; }
   button { cursor: pointer; min-height: 44px; border: 0; border-radius: var(--control-radius); background: var(--control); color: var(--control-text); padding: var(--space-xs) .75rem; font-weight: 650; transition: background-color 160ms ease, transform 160ms ease; }
-  nav button { background: transparent; color: var(--muted); }
-  button[aria-current="page"] { background: var(--control); color: var(--blue); box-shadow: inset 0 -2px var(--blue); }
   button.primary { color: var(--primary-text); background: var(--primary-bg); }
   button:active { transform: scale(.97); }
   :is(button, input, select, a, summary):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -176,8 +171,8 @@ systemDark.addEventListener('change', applyTheme);
     #settings .account-settings { margin: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; }
     #exam-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     #exam-form > .bar { grid-column: 1 / -1; justify-content: flex-end; }
-    #exam-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; }
-    #exam-list > li { min-width: 0; margin: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; }
+    :is(#exam-list,#past-list) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: .75rem; }
+    :is(#exam-list,#past-list) > li { min-width: 0; margin: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .75rem; }
     .calendar-layout { grid-template-columns: minmax(0, 1fr) minmax(13rem, 24%); align-items: start; }
     .calendar { gap: .4rem; }
     .calendar button { min-height: 5rem; gap: .35rem; }
@@ -236,34 +231,7 @@ systemDark.addEventListener('change', applyTheme);
     -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
   }
   html:has(dialog[open]) { overflow: hidden; }
-  html {
-    min-height: 100%;
-    background-image: radial-gradient(ellipse at 85% 0%, color-mix(in srgb, var(--blue) 8%, transparent), transparent 55%);
-    background-repeat: no-repeat;
-  }
-  header { letter-spacing: -.025em; }
-  .logo {
-    border-radius: .7rem; font-size: .9rem; letter-spacing: -.07em;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-text) 18%, transparent);
-  }
-  .hero, .login-brand {
-    position: relative; isolation: isolate; overflow: hidden;
-    background: linear-gradient(110deg, var(--surface), var(--control));
-  }
-  .hero {
-    display: grid; align-content: center; gap: .35rem; padding: clamp(1.15rem, 3vw, 2.4rem);
-    border: 1px solid var(--line); border-radius: 1.15rem; margin-top: 1rem;
-  }
-  .hero h1 { font-family: Georgia, ui-serif, serif; font-weight: 500; font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.08; }
-  .hero::after, .login-brand::after {
-    content: ""; pointer-events: none; position: absolute; z-index: -1;
-    right: -2rem; top: -3rem; width: 34%; height: 190%; transform: rotate(-18deg);
-    border-radius: 1rem; border: 1px solid var(--line);
-    background: repeating-linear-gradient(to bottom, transparent 0 .94rem, var(--line) .94rem 1rem);
-    box-shadow: -.55rem .5rem 0 var(--soft), -.6rem .5rem 0 var(--line);
-    mask-image: linear-gradient(to right, transparent, black 45%); opacity: .8;
-  }
-  .hero > * { max-width: 78%; }
+  html { min-height: 100%; }
   .login-brand {
     display: flex; gap: .6rem; align-items: center; margin-bottom: 1.2rem; padding: .8rem 1rem;
     border-radius: .8rem; color: var(--control-text); font-weight: 700;
@@ -274,13 +242,6 @@ systemDark.addEventListener('change', applyTheme);
   #resume-dialog form > .summary { margin: 0; font-size: .9rem; }
   #resume-dialog form > .primary { min-height: 48px; }
   .panel { box-shadow: 0 .55rem 1.8rem -.9rem color-mix(in srgb, var(--text) 20%, transparent); }
-  nav { position: relative; }
-  nav button { position: relative; }
-  nav button[aria-current="page"] { background: var(--surface); box-shadow: 0 1px 5px color-mix(in srgb, var(--text) 15%, transparent); }
-  nav button[aria-current="page"]::after {
-    content: ""; position: absolute; inset: auto 30% 3px; height: 2px; border-radius: 1rem; background: var(--blue);
-    animation: underline-in 180ms ease-out both;
-  }
   .weekday { font-weight: 650; }
   .calendar button[aria-current="date"] { outline: 1px solid var(--blue); outline-offset: -2px; }
   .calendar button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
@@ -294,22 +255,7 @@ systemDark.addEventListener('change', applyTheme);
     .calendar button:hover, button.primary:hover { transform: translateY(-1px); }
   }
   @media (max-width: 42rem) {
-    html { scroll-padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
-    body {
-      padding: max(.9rem, env(safe-area-inset-top)) max(.7rem, env(safe-area-inset-right))
-        calc(5.25rem + env(safe-area-inset-bottom)) max(.7rem, env(safe-area-inset-left));
-    }
-    header { margin-bottom: var(--space-xs); }
     .logo { width: 2rem; height: 2rem; font-size: .875rem; }
-    .hero { margin-bottom: var(--space-sm); }
-    .hero p { font-size: .875rem; }
-    nav {
-      position: fixed; z-index: 5; inset: auto 0 0; margin: 0; border-radius: 0;
-      padding: .35rem max(.6rem, env(safe-area-inset-right))
-        calc(.35rem + env(safe-area-inset-bottom)) max(.6rem, env(safe-area-inset-left));
-      border-top: 1px solid var(--line); background: var(--surface);
-    }
-    nav button { padding-inline: .125rem; font-size: .875rem; }
     .panel { padding: .7rem; }
     .bar { justify-content: flex-start; }
     .bar h2 { flex: 1 1 100%; }
@@ -336,21 +282,13 @@ systemDark.addEventListener('change', applyTheme);
   .task-actions { padding-top: var(--space-md); }
   .task-heading h2, #settings > h2, #exams > .bar h2 { font-size: clamp(1.55rem, 3vw, 2rem); line-height: 1.15; }
   #task-priority > summary { border-inline-start: .25rem solid var(--blue); }
-  #exam-list li { flex-wrap: wrap; }
-  #exam-list li > div { flex: 1 1 12rem; min-width: 0; }
+  :is(#exam-list,#past-list) li { flex-wrap: wrap; }
+  :is(#exam-list,#past-list) li > div { flex: 1 1 12rem; min-width: 0; }
   .account-settings, .account-settings form, .theme-options > *, .bar > *, .panel select { min-width: 0; max-width: 100%; }
   #task-source, #study-answer, .session-notice p { overflow-wrap: anywhere; }
   .day-event { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .day-more { color: inherit; font-size: .8rem; }
   @container (max-width: 37em) { .day-more { display: none; } }
-  @media (max-width: 24rem) {
-    nav { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: .75rem; padding: .25rem; border-radius: var(--panel-radius); }
-    body { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
-    .hero > * { max-width: 90%; }
-  }
-  @media (min-width: 24.01rem) and (max-width: 42rem) {
-    nav { grid-template-columns: auto auto auto auto; }
-  }
   [hidden] { display: none !important; }
   @keyframes reveal {
     from { opacity: .55; transform: translateY(.3rem); }
@@ -360,13 +298,283 @@ systemDark.addEventListener('change', applyTheme);
     *, *::before, *::after { animation: none !important; transition: none !important; }
     button:active { transform: none; }
   }
+  .plan-row { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+  .plan-row > :is(h2, strong, small, input, article) { flex:1 1 11rem; min-width:0; }
+  #plan-progress { display:block; width:100%; max-width:22rem; accent-color:var(--blue); height:.65rem; margin-bottom:.4rem; }
+  .plan-clock { display:grid; justify-items:center; gap:.3rem; }
+  #focus-time { font:700 2.45rem/1.1 system-ui; font-variant-numeric:tabular-nums; letter-spacing:-.04em; }
+  #plan-week { margin-bottom:.65rem; }
+  #plan-list > small { padding:.45rem .75rem; }
+  #plan-list h3 { margin:1.2rem 0 .25rem; font-size:1rem; color:var(--blue); }
+  #plan-list .plan-row, #plan-footer { border-top:1px solid var(--line); padding-block:.8rem; }
+  #plan-footer { margin-top:1rem; }
+  #plan-list article { border-inline-start:4px solid var(--line); padding-left:.75rem; }
+  #plan small { display:block; color:var(--muted); line-height:1.6; }
+  #plan-list label { display:flex; gap:.45rem; align-items:center; min-height:2.4rem; cursor:pointer; }
+  #plan-list input { flex-shrink:0; }
+  #plan-form fieldset { display:grid; gap:.8rem; min-width:0; padding:0; margin:0; border:0; }
+  #plan-steps { font:inherit; border:1px solid var(--field-border); border-radius:.6rem; padding:.6rem; color:inherit; background:var(--surface); resize:vertical; width:100%; }
+  #plan-error, #plan-remove { color:var(--late-text); background:var(--late-bg); }
+  #plan-error:empty { display:none; }
+  :root { --rail:14.5rem; --inset-page:clamp(1.3rem,3.8vw,4.2rem); --control-radius:.7rem; --panel-radius:1.35rem; }
+  :root[data-theme=light] {
+    --page:#f6f7f3; --surface:#fff; --text:#192f2c; --muted:#60716c; --line:#dfe6e0;
+    --soft:#f4f7f4; --control:#e5f1eb; --control-text:#20594d; --hover:#d5e9df;
+    --primary-bg:#185c4d; --primary-hover:#103f36; --focus:#197463; --field-border:#c9d6d0;
+    --agenda:#f0f5f0; --pill-bg:#eef3f0; --status-bg:#edf2ef; --status-text:#425752;
+  }
+  body { max-width:none; padding:0 0 0 var(--rail); margin:0; font-size:.96rem; }
+  main,.topline,footer,#announcements,#expired-notice { width:min(100% - 2 * var(--inset-page),82rem); margin-inline:auto; }
+  header { position:fixed; z-index:6; inset:0 auto 0 0; width:var(--rail); padding:2.1rem 1.15rem 1.5rem;
+    background:#102f2c; color:#f8faf3; display:flex; flex-direction:column; justify-content:space-between; margin:0; }
+  .brand { display:flex; align-items:center; gap:.68rem; font-size:1.13rem; font-weight:720; letter-spacing:-.04em; }
+  .mark { position:relative; width:2.15rem; height:2.15rem; border-radius:.72rem; background:#c5edb6; }
+  .mark:before,.mark:after { content:""; position:absolute; width:24%; top:28%; height:45%; background:#154b40; border-radius:2px; }
+  .mark:before { left:23%; transform:skewY(14deg); }
+  .mark:after { right:23%; transform:skewY(-14deg); }
+  #profile { width:100%; color:#fff; background:#214541; border:1px solid #ffffff20; font-size:.9rem; }
+  #profile:hover { background:#305951; }
+  nav { position:fixed; z-index:7; inset:7rem auto 6rem 0; width:var(--rail); margin:0; padding:0 1rem;
+    display:flex; flex-direction:column; gap:.45rem; background:#102f2c; border:0; overflow-y:auto; }
+  nav button { display:flex; align-items:center; gap:.9rem; padding:.9rem 1rem; text-align:left; font-size:.94rem;
+    border-radius:.8rem; background:transparent; color:#f0f8f5; font-weight:540; transition-property:transform; }
+  nav button:focus-visible, #profile:focus-visible { outline-color:#ffdc91; outline-offset:0; }
+  nav button:last-child { margin-top:auto; }
+  nav button[aria-current=page] { color:#133d34; background:#c5edb6; box-shadow:none; font-weight:700; }
+  nav button[aria-current=page]::after { display:none; }
+  nav button:not(.primary):not([aria-current=page]):not([aria-pressed=true]):hover { background:#234942; color:white; }
+  .symbol { display:inline-flex; width:1.28rem; height:1.28rem; flex-shrink:0; }
+  .symbol svg { width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .topline,.quick-actions,.week-toolbar,.plan-clock h3,.day-heading { display:flex; align-items:center; gap:.6rem; }
+  .topline { justify-content:space-between; padding-block:1.8rem 1.45rem; flex-wrap:wrap; }
+  .topline h1 { font-size:clamp(1.6rem,2.4vw,2.2rem); font-weight:720; }
+  .quick-actions { flex-wrap:wrap; }
+  .quick-actions button:not(.primary),#plan-footer button,.week-toolbar button {
+    background:var(--surface); color:var(--text); border:1px solid var(--line); }
+  button { font-size:.89rem; font-weight:600; padding:.6rem 1rem; }
+  .primary { box-shadow:0 3px 7px #122e2312; }
+  .panel,.schedule,.exam-preview,.plan-clock { background:var(--surface); border:1px solid var(--line);
+    border-radius:var(--panel-radius); box-shadow:0 4px 14px #102f2c04; }
+  #plan,#settings { padding:0; box-shadow:none; background:none; border:none; }
+  .welcome { position:relative; isolation:isolate; overflow:hidden; background:#e4efdf; color:#163d34;
+    border-radius:1.5rem; display:flex; align-items:center; min-height:14rem; }
+  #valley { position:absolute; z-index:-1; right:0; bottom:0; height:100%; width:100%; object-fit:cover; object-position:right center; }
+  .welcome:before { content:""; position:absolute; z-index:0; inset:0; background:linear-gradient(90deg,#e4efdf 15%,#e4efdfed 32%,#e4efdf00 61%); }
+  .welcome-copy { position:relative; min-width:0; padding:clamp(1.4rem,3vw,2.5rem); width:54%; }
+  #plan-today { display:block; font-size:.75rem; font-weight:750; letter-spacing:.105em; text-transform:uppercase; }
+  #plan-heading { font:500 clamp(2.35rem,4vw,4.15rem)/1.07 Georgia,serif; margin:.45rem 0; letter-spacing:-.055em; }
+  #plan-next { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:.6rem 0 1.15rem; font-size:.93rem; max-width:32ch; }
+  #plan-progress { appearance:none; border:none; height:.38rem; background:#c5daca; border-radius:1rem; max-width:16rem; }
+  #plan-progress::-webkit-progress-bar { background:#c5daca; border-radius:1rem; }
+  #plan-progress::-webkit-progress-value { background:#1b6453; border-radius:1rem; }
+  #plan-progress::-moz-progress-bar { background:#1b6453; }
+  #plan #plan-total { color:#385d50; font-size:.82rem; }
+  .workspace { display:grid; grid-template-columns:minmax(0,1fr) clamp(16rem,23vw,21rem); gap:1.3rem; margin-top:1.3rem; align-items:start; }
+  .schedule,.exam-preview,.plan-clock { padding:clamp(1rem,1.8vw,1.7rem); min-width:0; }
+  .study-rail { display:grid; gap:1.2rem; min-width:0; }
+  .study-rail h3,.day-heading h3 { margin:0; font-size:1.06rem; letter-spacing:-.025em; }
+  .plan-clock { background:#143f39; color:#f3fff2; gap:1rem; border:none; }
+  .plan-clock h3 { justify-self:start; }
+  #focus-mode { width:auto; color:#edfff8; background:#27564e; border:1px solid #ffffff22; font-size:.82rem;
+    padding:.35rem .7rem; appearance:auto; min-height:2rem; border-radius:2rem; }
+  #focus-mode option { background:#143f39; color:white; }
+  .dial { --fraction:100%; display:grid; place-items:center; width:9.4rem; aspect-ratio:1; border-radius:50%;
+    background:conic-gradient(#c5edb6 var(--fraction),#ffffff22 0); position:relative; }
+  .dial::before { content:""; position:absolute; inset:.35rem; border-radius:50%; background:#143f39; border:5px solid #143f39; outline:1px dashed #ffffff47; outline-offset:-.65rem; }
+  #focus-time { position:relative; font-size:2.35rem; font-weight:520; }
+  #focus-toggle { background:#c5edb6; color:#143f39; min-width:7rem; border-radius:2rem; }
+  #focus-toggle:hover { background:#e5ffdb; }
+  #focus-reset { display:grid; place-items:center; border-radius:50%; background:#ffffff19; color:white; width:44px; padding:0; }
+  #focus-reset:hover { background:#ffffff33; }
+  #plan #focus-result { color:white; }
+  #focus-result:empty { display:none; }
+  #next-exams p { font-size:.88rem; color:var(--muted); }
+  #next-exams strong { display:block; margin-top:.85rem; }
+  #go-exams { background:none; padding-inline:0; color:var(--blue); }
+  #plan-views { gap:1.1rem; border-bottom:1px solid var(--line); margin-bottom:1.1rem; }
+  #plan-views button { border-radius:0; background:none; color:var(--muted); padding:.25rem .1rem .85rem; border-bottom:3px solid transparent; }
+  #plan-views [aria-pressed=true] { color:var(--blue); background:none; border-color:currentColor; }
+  .week-toolbar { margin:1rem 0; flex-wrap:wrap; }
+  #week-range { flex:1 1 8rem; text-align:left; font-weight:650; font-size:1.02rem; }
+  .week-toolbar button { min-height:2.15rem; padding:.2rem .65rem; }
+  #week-prev,#week-next { font-size:1.35rem; line-height:1; }
+  #week-days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:.4rem; margin-bottom:1.35rem; }
+  #week-days button { display:grid; justify-items:center; gap:.3rem; padding:.65rem 0 .45rem; background:var(--soft); color:var(--text); border:1px solid transparent; }
+  #week-days button[aria-current=date] { border-color:var(--blue); }
+  #week-days button[aria-pressed=true] { background:var(--primary-bg); color:var(--primary-text); }
+  #week-days button:hover { box-shadow:inset 0 0 0 1px var(--blue); }
+  #week-days span { text-transform:uppercase; font-size:.68rem; letter-spacing:.05em; font-weight:550; }
+  #week-days b { font-size:1.25rem; font-weight:620; }
+  #week-days i { height:5px; width:5px; background:currentColor; border-radius:50%; }
+  #week-days i:empty { visibility:hidden; }
+  #week-all[aria-pressed=true] { background:var(--control); color:var(--control-text); }
+  #plan-list .day-heading:not(:first-child) { border-top:1px solid var(--line); margin-top:.65rem; }
+  .day-heading + .plan-row { margin-top:.3rem; }
+  @media(max-width:33rem) {
+    .week-toolbar { flex-wrap:wrap; }
+    .week-toolbar #week-range { flex-basis:100%; }
+    .week-toolbar #week-prev { margin-left:auto; }
+  }
+  .plan-tools { margin-bottom:1.1rem; }
+  .plan-tools select,#delivery-source { flex:0 1 12rem; }
+  #plan-list .day-heading { justify-content:space-between; flex-wrap:wrap; padding-block:.45rem; }
+  #plan-list .day-heading h3 { color:var(--text); margin:0; }
+  .day-heading button { background:none; padding:.35rem; color:var(--blue); }
+  #plan-list .free-day { border:1px dashed var(--field-border); border-radius:1rem; padding:1.55rem 1rem; text-align:center; background:var(--soft); }
+  .free-day p { margin:.4rem 0 .8rem; color:var(--muted); font-size:.9rem; }
+  #plan-list .plan-row { gap:.45rem; }
+  #plan-list .plan-row button { min-height:2.35rem; padding:.5rem .65rem; font-size:.82rem; }
+  #plan-list .plan-row article { border-color:var(--blue); }
+  #plan-list .plan-row .urgent { border-color:#d67b48; }
+  #plan-list .plan-row .finished { border-color:#74ae75; color:var(--muted); }
+  #plan-footer { border:0; }
+  #plan-footer button { font-size:.8rem; min-height:2.35rem; }
+  button:disabled { opacity:.58; cursor:default; }
+  .date-group,.preferences,#settings .account-settings,.calendar-agenda,:is(#exam-list,#past-list) > li { border-radius:1.1rem; }
+  #settings .account-settings,.preferences { background:var(--surface); padding:1.4rem; margin:0; border:1px solid var(--line); }
+  #settings .settings-column { display:grid; gap:1rem; }
+  #settings h2,.task-heading h2,#exams > .bar h2 { font-size:1.25rem; }
+  #settings p,.summary { color:var(--muted); font-size:.9rem; }
+  .calendar { gap:1px; border-radius:1rem; border:1px solid var(--line); overflow:hidden; background:var(--line); }
+  .calendar > *,.calendar button { border-radius:0; background:var(--surface); }
+  .calendar .weekday { padding:.65rem 0; background:var(--soft); }
+  .calendar button { padding-block:.65rem; }
+  .calendar button[aria-current=date] { outline:2px solid var(--blue); }
+  :is(#exam-list,#past-list) li:not(.empty) { border-left:4px solid var(--blue); background:var(--soft); }
+  :is(#exam-list,#past-list) li.empty { grid-column:1/-1; justify-content:center; padding:2.5rem; border-style:dashed; }
+  dialog,#resume-dialog { border-radius:1.45rem; padding:1.6rem; box-shadow:0 30px 100px #0e282c30; }
+  .login-brand { background:var(--soft); }
+  dialog::backdrop { background:#0b25275c; backdrop-filter:blur(5px); }
+  footer { margin-block:1.2rem 2rem; color:var(--muted); font-size:.8rem; }
+  footer a { color:inherit; }
+  @media(max-width:72rem) {
+    :root { --rail:12.5rem; --inset-page:1.4rem; }
+    .brand { font-size:1rem; gap:.45rem; }
+    .workspace { grid-template-columns:minmax(0,1fr) 15rem; gap:1rem; }
+    .welcome:before { background:linear-gradient(90deg,#e4efdf 8%,#e4efdfed 39%,transparent 72%); }
+    #plan-views { gap:.85rem; }
+  }
+  @media(max-width:62rem) {
+    :root { --rail:0rem; }
+    body { padding-bottom:calc(5rem + env(safe-area-inset-bottom)); }
+    header { position:static; flex-direction:row; width:100%; padding:.8rem var(--inset-page); }
+    #profile { width:auto; min-height:2.4rem; font-size:.8rem; }
+    nav { inset:auto 0 0; width:100%; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border-radius:0;
+      background:#102f2c; padding:.5rem .4rem calc(.5rem + env(safe-area-inset-bottom)); gap:.15rem; }
+    nav button { justify-content:center; flex-direction:column; text-align:center; padding:.5rem 0; font-size:clamp(.62rem,2.4vw,.82rem); gap:.3rem; }
+    nav button:last-child { margin:0; }
+    .topline { padding-block:1.2rem; }
+    .welcome-copy { width:60%; }
+    html { scroll-padding-bottom:6rem; }
+  }
+  @media(max-width:47rem) {
+    :root { --inset-page:.9rem; --panel-radius:1rem; }
+    .workspace { grid-template-columns:minmax(0,1fr); margin-top:1rem; }
+    .study-rail { grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); align-items:start; }
+    #settings .settings-column + .settings-column { margin-top:1rem; }
+    .welcome { align-items:start; min-height:15rem; border-radius:1.1rem; }
+    .welcome-copy { width:100%; padding:1.25rem; }
+    #valley { width:100%; height:65%; object-position:80% center; }
+    .welcome:before { background:linear-gradient(180deg,#e4efdf 35%,transparent 90%),linear-gradient(90deg,#e4efdf 5%,#e4efdfc9 36%,transparent 85%); }
+    #plan-today { font-size:.67rem; }
+    #plan-next { max-width:72%; font-size:.84rem; margin-bottom:.8rem; }
+    #plan-progress { width:55%; }
+    #plan #plan-total { max-width:55%; font-size:.76rem; }
+    #plan-views { display:flex; justify-content:space-between; gap:.4rem; }
+    #plan-views button { font-size:.82rem; }
+    #week-days { gap:.2rem; }
+    #week-days b { font-size:1rem; }
+    #week-days span { font-size:.61rem; }
+    .week-toolbar { gap:.3rem; }
+    #week-range { font-size:.84rem; }
+    .quick-actions { gap:.4rem; }
+    .quick-actions button { padding:.5rem .7rem; font-size:.82rem; }
+    #delivery-source,.plan-tools select { flex:1 1 10rem; }
+    #plan-list .plan-row article { flex-basis:100%; }
+    .calendar button { min-height:3.5rem; }
+  }
+  @media(max-width:32rem) {
+    .topline { gap:.85rem; }
+    .quick-actions { width:100%; }
+    .quick-actions button { flex:auto; }
+    .quick-actions button.primary { flex-grow:2; }
+    .schedule { padding:.85rem; }
+  }
+  #moodle-inbox { margin-top:1.2rem; background:var(--surface); padding:1.3rem; border:1px solid var(--line); border-radius:var(--panel-radius); }
+  #inbox-title { margin:0; font-size:1.12rem; }
+  #inbox-count { font-size:.9rem; color:var(--blue); }
+  #inbox-list li { flex-wrap:wrap; }
+  #inbox-list li > div { min-width:0; flex:1 1 14rem; }
+  #inbox-list a { font-weight:650; text-underline-offset:.2rem; }
+  #inbox-status:empty { display:none; }
+  #goal-result { display:block; padding:1rem; border-radius:.9rem; background:var(--soft); color:var(--text); font-weight:650; }
+  #goal-dialog label { display:grid; gap:.3rem; margin:.9rem 0; }
+  .grade-head { justify-content:space-between; margin-block:1rem .5rem; }
+  .grade-head h3 { margin:0; overflow-wrap:anywhere; }
+  .linked-deadline { display:block; margin-top:.4rem; color:var(--blue); font-size:.86rem; }
+  .linked-deadline.changed { color:var(--late-text); background:var(--late-bg); padding:.4rem .6rem; border-radius:.6rem; }
+  #lesson-days { display:grid; grid-template-columns:repeat(auto-fit,minmax(6.6rem,1fr)); gap:.45rem; }
+  #lesson-days label { display:flex; align-items:center; gap:.4rem; cursor:pointer; padding:.55rem; min-height:44px;
+    background:var(--soft); border-radius:.6rem; font-size:.88rem; border:1px solid var(--line); }
+  #lesson-days label:has(:checked) { border-color:var(--blue); color:var(--blue); }
+  #lesson-days input { flex:none; margin:0; }
+  #review-sessions { display:grid; gap:.7rem; }
+  .review-slot { display:grid; grid-template-columns:minmax(0,1fr) minmax(8.8rem,10rem); gap:.65rem; align-items:center;
+    padding:.75rem; background:var(--soft); border-radius:.9rem; }
+  .review-slot label { display:flex; align-items:center; gap:.55rem; }
+  .review-slot input[type=checkbox] { flex-shrink:0; }
+  #review-summary { margin:0; }
+  #review-exam { font-weight:600; }
+  #finder { width:min(38rem,calc(100% - 1.5rem)); max-height:85dvh; }
+  #finder-input { margin:.85rem 0 .45rem; }
+  #finder-count { color:var(--muted); }
+  #finder-results { margin-top:.75rem; }
+  #finder-results > * { text-decoration:none; text-align:left; color:var(--text); background:var(--surface);
+    width:100%; display:grid; padding:.75rem; gap:.25rem; border:1px solid transparent; overflow-wrap:anywhere; }
+  #finder-results > :hover, #finder-results > :focus-visible { background:var(--control); color:var(--control-text); border-radius:.7rem; }
+  #finder-results small { font-weight:450; color:inherit; }
+  #undo-bar { position:fixed; z-index:12; left:50%; transform:translateX(-50%); bottom:1.2rem;
+    background:#143f39; color:white; padding:.45rem .6rem .45rem 1rem; border-radius:1rem;
+    width:max-content; max-width:94vw; display:flex; gap:.45rem; align-items:center; box-shadow:0 .6rem 2rem #102f2c38; }
+  #undo-bar button { min-height:2.4rem; padding:.4rem .7rem; }
+  #undo-action { color:#133d34; background:#c5edb6; }
+  #undo-close { color:white; background:#285b52; }
+  #plan-note { width:100%; min-width:0; font:inherit; color:inherit; background:var(--surface); resize:vertical;
+    border-radius:.7rem; border:1px solid var(--field-border); padding:.65rem; }
+  .task-note { white-space:pre-wrap; font-size:.9rem; margin:.5rem 0; color:var(--muted); }
+  #study-load { display:flex; gap:.6rem; flex-wrap:wrap; margin:.7rem 0; color:var(--muted); font-size:.82rem; }
+  #study-load strong { color:var(--text); }
+  #week-days button[data-busy=true] i { width:1rem; background:#e88945; }
+  #week-days button[aria-pressed=true] i { background:currentColor; }
+  #plan #focus-stats { color:#dbf4ea; text-align:center; }
+  #focus-goal-progress { width:100%; height:.45rem; accent-color:#c5edb6; }
+  #focus-target { font-size:.85rem; text-align:center; margin:0; line-height:1.35; }
+  #focus-target:empty { display:none; }
+  #focus-jump { background:#143f39; color:white; font-variant-numeric:tabular-nums; }
+  #find-any { display:inline-flex; gap:.4rem; align-items:center; justify-content:center; }
+  #find-any kbd { font:inherit; color:var(--muted); font-size:.75rem; }
+  :is(#exam-list,#past-list) li > div { flex-basis:100%; }
+  :is(#exam-list,#past-list) li > button { padding-inline:.7rem; }
+  :is(#exam-list,#past-list) li > button:last-child { background:var(--late-bg); color:var(--late-text); }
+  @media(max-width:62rem) {
+    #undo-bar { bottom:calc(5.8rem + env(safe-area-inset-bottom)); }
+    #find-any kbd { display:none; }
+  }
+  @media(max-width:33rem) {
+    .review-slot { grid-template-columns:minmax(0,1fr); }
+    .quick-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #focus-jump { grid-column:1/-1; }
+    #plan-list .plan-row button { min-height:44px; }
+  }
 </style>
 </head>
 <body>
-<header><img class="logo" src="./icons/agenda-campus-192.png" alt=""> Agenda Campus</header>
-<div class="hero">
-  <h1>Tu agenda de clase</h1>
-  <p id="overview"></p>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true"></span>Agenda Campus</div>
+  <button id="profile">Iniciar sesión</button>
+</header>
+<div id="announcements">
+  <p id="overview" hidden></p>
   <p id="new-tasks-notice" role="status" hidden></p>
 </div>
 <aside class="session-notice" id="expired-notice" hidden>
@@ -377,20 +585,192 @@ systemDark.addEventListener('change', applyTheme);
   <div class="login-brand"><img class="logo" src="./icons/agenda-campus-192.png" alt=""> Agenda Campus</div>
   <div class="bar"><h2 id="resume-title">Iniciar sesión</h2><button type="button" id="close-resume">Cerrar</button></div>
   <div id="resume-fields"></div>
+
   <button type="button" data-open-classroom>Usar Google Classroom</button>
 </dialog>
 <nav aria-label="Secciones">
-  <button type="button" data-page="tasks" aria-current="page">Tareas</button>
-  <button type="button" data-page="calendar">Calendario</button>
-  <button type="button" data-page="exams">Exámenes</button>
-  <button type="button" data-page="settings">Ajustes</button>
+  <button type="button" data-page="plan" aria-current="page"><span class="symbol" data-icon="home"></span>Mi plan</button>
+  <button type="button" data-page="tasks"><span class="symbol" data-icon="check"></span>Entregas</button>
+  <button type="button" data-page="calendar"><span class="symbol" data-icon="calendar"></span>Calendario</button>
+  <button type="button" data-page="exams"><span class="symbol" data-icon="exam"></span>Exámenes</button>
+  <button type="button" data-page="settings"><span class="symbol" data-icon="settings"></span>Ajustes</button>
 </nav>
+<div class="topline">
+  <h1 id="page-title">Mi plan</h1>
+  <div class="quick-actions">
+    <button id="focus-jump" hidden title="Volver al temporizador"></button>
+    <button id="find-any" aria-keyshortcuts="Control+k Meta+k">Buscar <kbd>Ctrl K</kbd></button>
+    <button id="new-lesson">+ Clase</button>
+    <button id="new-grade">+ Nota</button>
+    <button class="primary" id="new-task">+ Nueva tarea</button>
+  </div>
+</div>
 <main>
-  <section class="panel" id="tasks" aria-labelledby="task-heading">
+  <section class="panel" id="plan" aria-labelledby="plan-heading" hidden>
+    <div class="welcome">
+      <canvas id="valley" width="1600" height="420" aria-hidden="true"></canvas>
+      <div class="welcome-copy">
+        <strong id="plan-today"></strong>
+        <h2 id="plan-heading">Mi día</h2>
+        <p id="plan-next"></p>
+        <progress id="plan-progress" aria-label="Tareas personales completadas"></progress>
+        <small id="plan-total"></small>
+      </div>
+    </div>
+    <section id="moodle-inbox" aria-labelledby="inbox-title" hidden>
+      <div class="bar">
+        <h3 id="inbox-title">Entregas de Moodle</h3>
+        <strong id="inbox-count"></strong>
+      </div>
+      <ul id="inbox-list"></ul>
+      <div class="bar">
+        <small id="inbox-status" role="status"></small>
+        <button id="inbox-more" hidden>Ver todas las entregas →</button>
+      </div>
+    </section>
+    <div class="workspace">
+      <div class="schedule">
+        <div class="plan-row" id="plan-views" aria-label="Vistas del plan" role="group">
+          <button data-view="week" aria-pressed="true">Semana</button>
+          <button data-view="task" aria-pressed="false">Mis tareas</button>
+          <button data-view="lesson" aria-pressed="false">Horario</button>
+          <button data-view="grade" aria-pressed="false">Notas</button>
+        </div>
+        <div id="plan-week">
+          <div class="week-toolbar">
+            <strong id="week-range"></strong>
+            <button id="week-all" aria-pressed="false">Lista semanal</button>
+            <button id="week-now">Hoy</button>
+            <button id="week-prev" aria-label="Semana anterior">‹</button>
+            <button id="week-next" aria-label="Semana siguiente">›</button>
+          </div>
+          <div id="week-days" aria-label="Días de la semana"></div>
+          <div id="study-load"></div>
+        </div>
+        <div class="plan-row plan-tools">
+          <input type="search" id="plan-search" placeholder="Buscar por título, asignatura o aula" aria-label="Buscar en esta vista">
+          <select id="plan-filter" aria-label="Estado de las tareas" hidden>
+            <option value="open">Pendientes</option><option value="late">Vencidas</option>
+            <option value="today">Para hoy</option><option value="soon">Próximos 7 días</option>
+            <option value="short">Hasta 25 min</option><option value="high">Prioridad alta</option>
+            <option value="done">Hechas</option><option value="all">Todas</option>
+          </select>
+        </div>
+        <div id="plan-list"></div>
+      </div>
+      <aside class="study-rail">
+        <div class="plan-clock">
+          <h3><span class="symbol" data-icon="timer"></span>Concentración</h3>
+          <select id="focus-mode" aria-label="Duración del temporizador">
+            <option value="25">Estudio · 25 min</option><option value="50">Estudio · 50 min</option>
+            <option value="5">Descanso · 5 min</option><option value="15">Descanso · 15 min</option>
+          </select>
+          <p id="focus-target"></p>
+          <div class="dial" id="dial"><strong id="focus-time" role="timer">25:00</strong></div>
+          <div class="plan-row"><button id="focus-toggle">Iniciar</button><button id="focus-reset" aria-label="Reiniciar temporizador" title="Reiniciar"><span class="symbol" data-icon="reset"></span></button></div>
+          <small id="focus-stats"></small>
+          <progress id="focus-goal-progress" value="0" max="50" aria-label="Objetivo de estudio diario"></progress>
+          <small id="focus-result" role="status"></small>
+        </div>
+        <div class="exam-preview">
+          <h3>Próximos exámenes</h3>
+          <div id="next-exams"></div>
+          <button id="go-exams">Ver exámenes →</button>
+        </div>
+      </aside>
+    </div>
+    <div class="plan-row" id="plan-footer">
+      <small id="plan-sync" role="status"></small>
+      <button id="plan-refresh">Sincronizar</button>
+      <button id="plan-export">Descargar CSV</button>
+      <button id="plan-ical" title="Clases, tareas personales y exámenes">Exportar calendario (.ics)</button>
+    </div>
+    <div id="plan-conflict" hidden>
+      <p>Hay dos versiones distintas. Descarga una copia antes de elegir qué versión conservar.</p>
+      <button id="plan-local">Conservar mi versión</button>
+      <button id="plan-remote">Usar la del servidor</button>
+    </div>
+  </section>
+  <dialog id="goal-dialog" aria-labelledby="goal-title">
+    <div class="bar"><h2 id="goal-title">¿Qué nota necesito?</h2><button id="goal-close">Cerrar</button></div>
+    <p id="goal-course"></p>
+    <label>Media que quieres alcanzar<input id="goal-target" type="number" step=".01" min="0" max="10" inputmode="decimal" required></label>
+    <label>Peso de la próxima prueba<input id="goal-weight" type="number" step=".01" min=".01" max="100" inputmode="decimal" required></label>
+    <p class="summary">Usa la misma escala de pesos que en tus notas. La simulación incluye todas las notas de la asignatura y una prueba más.</p>
+    <output id="goal-result" for="goal-target goal-weight" aria-live="polite"></output>
+  </dialog>
+  <dialog id="review-dialog" aria-labelledby="review-heading">
+    <div class="bar"><h2 id="review-heading">Plan de repaso</h2><button id="review-close">Cerrar</button></div>
+    <p id="review-exam"></p>
+    <form id="review-form">
+      <div id="review-sessions"></div>
+      <p class="summary" id="review-summary" role="status"></p>
+      <button class="primary" id="review-submit">Añadir a mi plan</button>
+    </form>
+  </dialog>
+  <dialog id="finder" aria-labelledby="finder-heading">
+    <div class="bar"><h2 id="finder-heading">Buscar en la agenda</h2><button id="finder-close">Cerrar</button></div>
+    <input type="search" id="finder-input" placeholder="Asignatura, tarea, examen o aula" aria-label="Buscar en la agenda" autofocus>
+    <small role="status" id="finder-count"></small>
+    <div id="finder-results"></div>
+  </dialog>
+  <div id="undo-bar" hidden>
+    <span role="status" id="undo-label"></span>
+    <button id="undo-action">Deshacer</button>
+    <button id="undo-close" aria-label="Descartar aviso">×</button>
+  </div>
+  <dialog id="plan-dialog" aria-labelledby="plan-editor-heading">
+    <h2 id="plan-editor-heading"></h2>
+    <form id="plan-form">
+      <label><span id="plan-title-label">Título</span><input id="plan-title" required maxlength="120" autofocus></label>
+      <label id="plan-subject">Asignatura<input id="plan-course" list="plan-courses" maxlength="80"></label>
+      <datalist id="plan-courses"></datalist>
+      <label id="plan-date"><span id="plan-date-label">Entrega</span><input id="plan-day" type="date" min="1000-01-01" max="9999-12-31"></label>
+      <fieldset id="plan-task">
+        <label>Prioridad<select id="plan-priority"><option>Alta</option><option selected>Normal</option><option>Baja</option></select></label>
+        <div class="shared-date-fields">
+          <label>Hora límite<input type="time" id="plan-time"></label>
+          <label>Duración en minutos<input type="number" min="1" max="1440" id="plan-minutes" placeholder="25"></label>
+        </div>
+        <label>Apuntes<textarea id="plan-note" rows="3" maxlength="1600" placeholder="Material, ideas o dudas para clase"></textarea></label>
+        <label>Pasos, uno por línea<textarea rows="5" id="plan-steps" maxlength="4530" placeholder="Buscar fuentes&#10;Preparar el guion&#10;Ensayar"></textarea></label>
+      </fieldset>
+      <fieldset id="plan-lesson">
+        <label id="lesson-one">Repetir cada<select id="plan-weekday"><option value="1">lunes</option><option value="2">martes</option><option value="3">miércoles</option><option value="4">jueves</option><option value="5">viernes</option><option value="6">sábado</option><option value="0">domingo</option></select></label>
+        <div id="lesson-repeat">
+          <p id="lesson-prompt">Días de clase</p>
+          <div id="lesson-days" role="group" aria-labelledby="lesson-prompt"></div>
+          <small>Podrás editar el horario de cada día por separado.</small>
+        </div>
+        <label>Hasta el<input id="plan-until" required type="date" max="9999-12-31"></label>
+        <div class="shared-date-fields"><label>Inicio<input id="plan-start" required type="time"></label><label>Fin<input id="plan-end" required type="time"></label></div>
+        <label>Aula<input id="plan-room" maxlength="80"></label>
+      </fieldset>
+      <fieldset id="plan-grade">
+        <label>Calificación sobre 10<input id="plan-score" type="number" min="0" max="10" step=".01" required></label>
+        <label>Peso relativo (1 para todas si valen lo mismo)<input id="plan-weight" type="number" min=".01" max="100" step=".01" value="1" required></label>
+      </fieldset>
+      <span role="alert" id="plan-error"></span>
+      <div class="plan-row"><button type="submit" class="primary">Guardar</button><button type="button" id="plan-cancel">Cancelar</button><button type="button" id="plan-remove">Eliminar</button></div>
+    </form>
+  </dialog>
+
+  <section class="panel" id="tasks" aria-labelledby="page-title">
     <div class="task-view">
+      <details class="date-group" id="hidden-deliveries" hidden>
+        <summary id="hidden-count">Entregas ocultas</summary>
+        <ul id="hidden-list"></ul>
+      </details>
       <div class="task-heading">
-        <h2 id="task-heading">Entregas</h2>
+        <h2 id="task-heading">Actividad de clase</h2>
         <label><input type="checkbox" id="pending"> Solo pendientes</label>
+      </div>
+      <div class="plan-row" style="margin-bottom:1rem">
+        <input id="delivery-search" type="search" aria-label="Buscar entregas" placeholder="Buscar entrega o asignatura">
+        <select id="delivery-source" aria-label="Plataforma">
+          <option value="">Todas las plataformas</option><option value="moodle">Moodle</option><option value="classroom">Classroom</option>
+        </select>
+        <button id="delivery-clear">Limpiar</button>
       </div>
       <div class="task-groups">
         <details class="date-group" id="task-priority" open>
@@ -464,6 +844,7 @@ systemDark.addEventListener('change', applyTheme);
       </section>
       <section class="calendar-agenda" aria-labelledby="selected-date">
         <h2 id="selected-date"></h2>
+        <div class="plan-row"><button id="calendar-today">Hoy</button><button id="day-task">+ Tarea personal</button></div>
         <ul id="day-list"></ul>
       </section>
     </div>
@@ -525,10 +906,11 @@ systemDark.addEventListener('change', applyTheme);
     </form>
     <p id="storage-message" role="status" hidden></p>
     <p class="summary" id="exam-sync-status" role="status"></p>
+    <h3 id="exam-count">Próximos</h3>
     <ul id="exam-list"></ul>
+    <details class="date-group" id="past-exams" hidden><summary id="past-count">Anteriores</summary><ul id="past-list"></ul></details>
   </section>
-  <section class="panel" id="settings" hidden>
-    <h2>Ajustes</h2>
+  <section class="panel" id="settings" hidden aria-labelledby="page-title">
     <div class="settings-column">
       <section class="account-settings" id="cuenta-moodle" aria-labelledby="account-title">
         <h2 id="account-title">Cuenta de Moodle Sevilla</h2>
@@ -553,7 +935,7 @@ systemDark.addEventListener('change', applyTheme);
         <button type="button" id="closed-notices" hidden>Activar avisos con la agenda cerrada</button>
         <p class="summary" id="closed-notices-status" role="status" hidden></p>
         <p class="summary" id="account-status" role="status">Entra con tu cuenta de Moodle para ver tus tareas y tu calendario.</p>
-        <details class="date-group" id="rest-settings" hidden>
+        <details class="date-group" id="rest-settings">
           <summary>Consultar tareas por API</summary>
           <div class="moodle-settings">
             <p>Usa un token de servicios web autorizado para Agenda Campus. Las tareas se muestran en esta pestaña y el token se envía directamente a Moodle Sevilla.</p>
@@ -565,7 +947,7 @@ systemDark.addEventListener('change', applyTheme);
             <p id="rest-status" role="status"></p>
           </div>
         </details>
-        <details class="date-group" hidden>
+        <details class="date-group" id="moodle-import">
           <summary>Sincronización e importación de Moodle</summary>
           <div class="moodle-settings">
             <p class="summary" id="moodle-sync" role="status">Abre el calendario mensual de Moodle en Chrome para consultar tus eventos.</p>
@@ -627,18 +1009,21 @@ systemDark.addEventListener('change', applyTheme);
       <div class="preferences">
         <fieldset class="theme-options">
           <legend>Apariencia</legend>
-          <label><input type="radio" name="theme" value="light"> Claro<span aria-hidden="true" class="swatch" style="background: #f6f3eb"></span></label>
+          <label><input type="radio" name="theme" value="light"> Claro<span aria-hidden="true" class="swatch" style="background: #f6f7f3"></span></label>
           <label><input type="radio" name="theme" value="dark"> Oscuro<span aria-hidden="true" class="swatch" style="background: #111d32"></span></label>
           <label><input type="radio" name="theme" value="forest"> Bosque<span aria-hidden="true" class="swatch" style="background: #245e48"></span></label>
           <label><input type="radio" name="theme" value="lavender"> Lavanda<span aria-hidden="true" class="swatch" style="background: #b995db"></span></label>
           <label><input type="radio" name="theme" value="clay"> Terracota<span aria-hidden="true" class="swatch" style="background: #dd916e"></span></label>
-          <label><input type="radio" name="theme" value="system"> Del sistema<span aria-hidden="true" class="swatch" style="background: linear-gradient(90deg, #f6f3eb 50%, #111d32 50%)"></span></label>
+          <label><input type="radio" name="theme" value="system"> Del sistema<span aria-hidden="true" class="swatch" style="background: linear-gradient(90deg, #f6f7f3 50%, #111d32 50%)"></span></label>
         </fieldset>
         <label class="preference-row">Tamaño de letra
           <select id="text-size"><option value="100%">Estándar</option><option value="112.5%">Grande</option><option value="125%">Muy grande</option></select>
         </label>
         <label class="preference-row">Sección al entrar
-          <select id="start-page"><option value="tasks">Tareas</option><option value="calendar">Calendario</option><option value="exams">Exámenes</option></select>
+          <select id="start-page"><option value="plan">Mi plan</option><option value="tasks">Entregas</option><option value="calendar">Calendario</option><option value="exams">Exámenes</option></select>
+        </label>
+        <label class="preference-row">Meta diaria de estudio
+          <select id="focus-goal"><option value="25">25 min</option><option value="50" selected>50 min</option><option value="75">75 min</option><option value="100">100 min</option><option value="150">150 min</option></select>
         </label>
         <label class="preference-row">Inicio de la semana
           <select id="week-start"><option value="1">Lunes</option><option value="0">Domingo</option></select>
@@ -646,7 +1031,7 @@ systemDark.addEventListener('change', applyTheme);
       </div>
       <section class="account-settings" aria-labelledby="ai-title">
         <h2 id="ai-title">IA local</h2>
-        <p class="summary">Gemini Nano resume las novedades de Moodle y responde a tus preguntas en Tareas → Asistente de estudio. Las consultas se procesan en este equipo.</p>
+        <p class="summary">Gemini Nano resume las novedades de Moodle y responde a tus preguntas en Entregas → Asistente de estudio. Las consultas se procesan en este equipo.</p>
         <button type="button" id="local-ai-toggle">Activar IA local</button>
         <p id="local-ai-status" class="summary" role="status"></p>
       </section>
@@ -654,6 +1039,7 @@ systemDark.addEventListener('change', applyTheme);
   </section>
 </main>
 <footer><a href="./privacidad.html">Privacidad</a> · <a href="./condiciones.html">Condiciones de uso</a></footer>
+<script src="./planner.js"></script>
 <script>
 const get = id => document.getElementById(id);
 const privateServerSetting = 'agenda-campus-private-server';
@@ -827,8 +1213,17 @@ for (const button of document.querySelectorAll('[data-open-classroom]')) {
 }
 const privateServerSecret = 'agenda-campus-private-access-key';
 const privateCalendarPrefix = 'agenda-campus-private-calendar-v1:';
+const filePreview = location.protocol === 'file:';
 const localEducaAnd = location.origin === 'http://127.0.0.1:8772';
 const publicMoodleServer = localEducaAnd ? location.origin : 'https://agenda-campus-moodle.onrender.com';
+if (filePreview) {
+  get('moodle-login').querySelector('p').textContent =
+    'Para entrar con Moodle, ejecuta ~/agenda-campus/abrir.sh y mantén la terminal abierta. La sincronización automática necesita el servidor local.';
+  for (const control of get('moodle-login').querySelectorAll('input,button,label,.summary:not(:first-child)')) {
+    control.hidden = true;
+    control.disabled = true;
+  }
+}
 if (localEducaAnd) {
   get('moodle-login').action = '/api/login';
   get('moodle-login').querySelector('p').textContent = 'Tu PC inicia sesión en EducaAnd y consulta la API del calendario de Moodle Sevilla. La contraseña se descarta al terminar el acceso.';
@@ -851,6 +1246,7 @@ let privateServer;
 let privatePassword;
 let privateRequest;
 let privateCalendar;
+let moodleReadError = false;
 let lastAutoAttempt = 0;
 let privateCheckTimer;
 const privateFreshness = 10 * 60 * 1000;
@@ -1241,10 +1637,18 @@ async function refreshExams() {
         if (localStorage.getItem(prefix + item.id) === JSON.stringify(item)) localStorage.removeItem(prefix + item.id);
       }
       remaining = pendingExamChanges(prefix);
-      exams = mergeExamChanges(data.exams, remaining);
-      render();
+      const updatedExams = mergeExamChanges(data.exams, remaining);
+      // Keep focus and expanded rows intact during routine background checks.
+      if (updatedExams.length !== exams.length || updatedExams.some((exam, i) => {
+        const previous = exams[i];
+        return previous.id !== exam.id || previous.title !== exam.title ||
+          previous.course !== exam.course || +previous.date !== +exam.date;
+      })) {
+        exams = updatedExams;
+        render();
+      }
     } while (remaining.length);
-    status.textContent = 'Exámenes sincronizados con tu cuenta.';
+    status.textContent = account.localOnly ? 'Exámenes guardados en este equipo.' : 'Exámenes sincronizados con tu cuenta.';
   } catch {
     if (!request.signal.aborted && account === activeAccount) status.textContent = 'Sin sincronizar. Los cambios guardados en este dispositivo se reintentarán al conectar.';
   } finally {
@@ -1429,7 +1833,7 @@ function save(entries) {
     }
     localStorage.setItem(personalKey(key), JSON.stringify(entries));
   } catch {
-    message('Safari no pudo guardar el cambio en este navegador.');
+    message('El navegador no pudo guardar el cambio. Comprueba el espacio disponible.');
     return false;
   }
   exams = entries;
@@ -1483,6 +1887,24 @@ function entryPills(item, dateLabel, { taskList, selectedDay }) {
 function entries(id, items, empty, { allowDelete = false, newestFirst = false } = {}) {
   const list = get(id);
   const taskList = id.startsWith('task-');
+  if (taskList) {
+    const query = studyText(get('delivery-search').value.trim());
+    const source = get('delivery-source').value;
+    items = items.filter(item => (!source || item.kind === source) &&
+      studyText([item.title, item.course].join(' ')).includes(query));
+    const group = list.closest('details');
+    const heading = group.querySelector('summary');
+    heading.dataset.label ??= heading.textContent;
+    heading.textContent = heading.dataset.label + ' (' + items.length + ')';
+    if (query || source) {
+      if (!group.hasAttribute('data-before-search')) group.dataset.beforeSearch = String(group.open);
+      group.open = items.length > 0;
+      if (id === 'task-undated') group.hidden = !items.length;
+    } else if (group.hasAttribute('data-before-search')) {
+      group.open = group.dataset.beforeSearch === 'true';
+      delete group.dataset.beforeSearch;
+    }
+  }
   const selectedDay = id === 'day-list';
   const showPills = taskList || selectedDay || id === 'moodle-upcoming' || id === 'moodle-late';
   list.replaceChildren();
@@ -1512,7 +1934,24 @@ function entries(id, items, empty, { allowDelete = false, newestFirst = false } 
       description.append(nodes('span', [item.course, dateLabel].filter(Boolean).join(' · '), 'meta'));
     }
     row.append(description);
-    if (allowDelete && item.id) {
+    if (item.planId) {
+      const edit = nodes('button', item.kind === 'lesson' ? 'Editar clase' : 'Editar tarea');
+      edit.onclick = () => planner.edit(item.planId);
+      row.append(edit);
+    } else if (allowDelete && item.id) {
+      if (!isPast(item)) {
+        const today = new Date();
+        const ordinal = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+        const days = ordinal(item.date) - ordinal(today);
+        description.append(nodes('span', days === 0 ? 'Hoy' : days === 1 ? 'Mañana' : 'En ' + days + ' días', 'entry-pill'));
+        const review = nodes('button', 'Planificar repasos');
+        review.onclick = () => planner.review(item);
+        row.append(review);
+      } else {
+        const grade = nodes('button', 'Anotar resultado');
+        grade.onclick = () => planner.recordGrade(item);
+        row.append(grade);
+      }
       const remove = nodes('button', 'Eliminar');
       remove.type = 'button';
       remove.setAttribute('aria-label', 'Eliminar ' + item.title);
@@ -1528,13 +1967,19 @@ function entries(id, items, empty, { allowDelete = false, newestFirst = false } 
     } else {
       row.append(nodes('span', item.kind === 'shared' ? 'Compartido' : 'Examen', 'status'));
     }
+    if (taskList && item.assignmentId && item.state !== 'submitted') {
+      const plan = nodes('button', 'Preparar');
+      plan.onclick = () => planner.prepare(item);
+      row.append(plan);
+    }
     if (item.assignmentId || item.canDelete) {
-      const remove = nodes('button', 'Eliminar');
+      const action = item.assignmentId ? 'Ocultar' : 'Eliminar';
+      const remove = nodes('button', action);
       remove.type = 'button';
-      remove.setAttribute('aria-label', 'Eliminar ' + item.title);
+      remove.setAttribute('aria-label', action + ' ' + item.title);
       remove.onclick = () => {
         if (item.assignmentId) {
-          if (!confirm('¿Quitar «' + item.title + '» de tu agenda en este dispositivo? La tarea seguirá en Moodle.')) return;
+
           try { localStorage.setItem(personalKey('agenda-campus-removed-task') + ':' + item.assignmentId, '1'); }
           catch { alert('No se pudo guardar el cambio en este dispositivo.'); return; }
           render();
@@ -1600,6 +2045,8 @@ function renderCalendar(all) {
 }
 
 function drawShared() {
+  get('shared-view').disabled = !!activeAccount?.localOnly;
+  get('shared-view').closest('label').hidden = !!activeAccount?.localOnly;
   get('shared-login').hidden = Boolean(activeAccount);
   get('shared-controls').hidden = !activeAccount;
   const choice = get('shared-choice');
@@ -1659,7 +2106,7 @@ async function sharedRequest(account, input) {
 
 async function refreshShared(preferredId) {
   const account = activeAccount;
-  if (!account || sharedSaving) return;
+  if (!account || account.localOnly || sharedSaving) return;
   const revision = ++sharedRevision;
   try {
     const data = await sharedRequest(account, { action: 'list' });
@@ -1685,7 +2132,7 @@ function sharedMessage(message, failed = false) {
 
 async function saveShared(input, form) {
   const account = activeAccount;
-  if (!account || sharedSaving) return;
+  if (!account || account.localOnly || sharedSaving) return;
   sharedSaving = true;
   get('shared-choice').disabled = true;
   sharedRevision++;
@@ -1872,6 +2319,57 @@ get('study-questions').onclick = event => {
   if (button) { get('study-question').value = button.textContent; askStudy(button.textContent); }
 };
 
+function showMoodleInbox(tasks, today) {
+  const box = get('moodle-inbox');
+  const list = get('inbox-list');
+  const waiting = tasks.filter(task => task.kind === 'moodle' && task.state !== 'submitted');
+  const connected = Boolean(activeAccount || rememberedAccount || privateServer || syncedMonths.size || restTasks);
+  box.hidden = !connected;
+  list.replaceChildren();
+  if (!connected) return;
+  const rank = task => !task.date ? 2 : isPast(task) ? 1 : 0;
+  waiting.sort((a,b) => rank(a) - rank(b) || (rank(a) === 1 ? b.date - a.date : a.date - b.date));
+  const pending = waiting.filter(task => ['pending','draft'].includes(task.state)).length;
+  const unknown = waiting.length - pending;
+  const summary = [];
+  if (pending) summary.push(pending === 1 ? '1 pendiente' : pending + ' pendientes');
+  if (unknown) summary.push(unknown + ' sin verificar');
+  const hasData = syncedMonths.size > 0 || restTasks !== null;
+  get('inbox-count').textContent = summary.join(' · ') || (hasData ? 'Sin entregas pendientes' : '');
+  get('inbox-more').hidden = waiting.length <= 4;
+  for (const task of waiting.slice(0, 4)) {
+    const row = nodes('li', '');
+    const info = nodes('div', '');
+    const link = nodes('a', task.title);
+    link.href = 'https://educacionadistancia.juntadeandalucia.es/centros/sevilla/mod/assign/view.php?id=' + task.assignmentId;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const date = !task.date ? 'Sin fecha' : dateKey(task.date) === today ? 'Hoy' :
+      task.date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    const time = task.date && !task.allDay ? task.date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
+    const deadline = time ? date + ' · ' + time : task.due || date;
+    info.append(link, nodes('span', [task.course, deadline].filter(Boolean).join(' · '), 'meta'));
+    const badge = taskBadge(task);
+    const prepare = nodes('button', 'Preparar');
+    prepare.onclick = () => planner.prepare(task);
+    row.append(info, nodes('span', badge.label, 'status ' + badge.tone), prepare);
+    list.append(row);
+  }
+  if (!privateRequest && !moodleReadError) {
+    const checkedAt = privateCalendar?.refresh?.checkedAt;
+    get('inbox-status').textContent = !privatePassword && rememberedAccount ? 'Vuelve a entrar para actualizar Moodle' :
+      checkedAt ? 'Última lectura · ' + shortDate.format(checkedAt) : hasData ? '' : 'Esperando conexión con Moodle';
+  }
+}
+
+get('inbox-more').onclick = () => {
+  get('delivery-clear').click();
+  get('delivery-source').value = 'moodle';
+  document.querySelector('[data-page="tasks"]').click();
+  render();
+};
+
+let deadlineTimer;
 function render() {
   const current = new Date();
   const otherConnection = Boolean(privateServer || rememberedAccount || activeAccount);
@@ -1886,7 +2384,24 @@ function render() {
     try { return !item.assignmentId || !localStorage.getItem(removedPrefix + item.assignmentId); }
     catch { return true; }
   };
-  const synced = (restTasks?.filter(item => item.date) ?? [...syncedMonths.values()].flatMap(snapshot => snapshot.events)).filter(kept);
+  const sourceTasks = restTasks ?? [...syncedMonths.values()].flatMap(snapshot => snapshot.events);
+  const hidden = new Map(sourceTasks.filter(item => !kept(item)).map(item => [item.assignmentId, item]));
+  get('hidden-deliveries').hidden = !hidden.size;
+  get('hidden-count').textContent = 'Entregas ocultas en este dispositivo (' + hidden.size + ')';
+  const hiddenList = get('hidden-list');
+  hiddenList.replaceChildren();
+  for (const [id, task] of hidden) {
+    const row = nodes('li', '');
+    const restore = nodes('button', 'Restaurar');
+    restore.onclick = () => {
+      try { localStorage.removeItem(removedPrefix + id); }
+      catch { alert('No se pudo restaurar la entrega.'); return; }
+      render();
+    };
+    row.append(nodes('strong', task.title), restore);
+    hiddenList.append(row);
+  }
+  const synced = sourceTasks.filter(item => item.date && !hidden.has(item.assignmentId));
   const allClassroom = [...classroomTasks, ...localClassroomTasks];
   const classroomDated = allClassroom.filter(item => item.date);
   const withoutDate = [...(restTasks ?? []).filter(kept), ...allClassroom].filter(item => !item.date);
@@ -1907,9 +2422,10 @@ function render() {
   const late = pending.filter(item => isPast(item, current));
   const received = restTasks !== null || moodleLoaded || syncedMonths.size > 0;
   studyTasks = [...realTasks, ...withoutDate];
+  showMoodleInbox(studyTasks, today);
   studyLoaded = classroomLoaded || localClassroomTasks.length > 0 || restTasks !== null || syncedMonths.size > 0;
   const snapshot = JSON.stringify([personalKey('study'), today, studyLoaded, studyTasks.map(item =>
-    [item.title,item.course,item.date,item.state,item.allDay])]);
+    [item.title,item.course,item.date,item.state,item.allDay,isPast(item, current)])]);
   if (studySnapshot !== snapshot) { clearStudyAnswer(); studySnapshot = snapshot; }
   let taskSource = 'Pulsa Entrar con Moodle para ver tus entregas.';
   if (restTasks !== null) {
@@ -1919,7 +2435,7 @@ function render() {
   } else if (privateServer && !privatePassword) {
     taskSource = 'Vuelve a conectar el servidor privado en Ajustes → Cuenta de Moodle Sevilla para actualizar las entregas.';
   } else if (privatePassword || syncedMonths.size) {
-    taskSource = 'Pulsa Actualizar tareas para consultar los cambios en Moodle.';
+    taskSource = 'La agenda comprueba las entregas de Moodle automáticamente.';
   }
   get('task-source').textContent = classroomLoaded ? [received ? taskSource : '', 'Classroom actualizado en esta pestaña.'].filter(Boolean).join(' ') : taskSource;
   if (localClassroomTasks.length && !classroomLoaded && !received) get('task-source').textContent = 'Tareas de Classroom guardadas en este navegador.';
@@ -1929,7 +2445,13 @@ function render() {
   entries('task-done', completed, 'Sin tareas entregadas.');
   get('task-unverified').hidden = get('pending').checked || !unknown.length;
   entries('task-unknown', unknown, 'Sin tareas por verificar.');
-  entries('exam-list', exams, 'Sin exámenes.', { allowDelete: true });
+  const nextExams = exams.filter(item => !isPast(item, current));
+  const pastExams = exams.filter(item => isPast(item, current));
+  get('exam-count').textContent = 'Próximos (' + nextExams.length + ')';
+  get('past-exams').hidden = !pastExams.length;
+  get('past-count').textContent = 'Anteriores (' + pastExams.length + ')';
+  entries('exam-list', nextExams, 'Sin próximos exámenes.', { allowDelete: true });
+  entries('past-list', pastExams, '', { allowDelete: true, newestFirst: true });
   get('clear-moodle').hidden = !moodleLoaded;
   const imported = restTasks !== null ? [] : moodleEvents.filter(item => kept(item) && !syncedMonths.has(dateKey(item.date).slice(0, 7)));
   const realEvents = [...imported, ...synced].filter(isVisible);
@@ -1947,12 +2469,26 @@ function render() {
   entries('moodle-upcoming', realEvents.filter(item => !isPast(item, current) && item.date < end),
     'Sin próximos eventos en este periodo.');
   entries('moodle-late', realEvents.filter(item => isPast(item, current)), 'Sin eventos vencidos.', { newestFirst: true });
-  renderCalendar(sharedView ? (group?.events || []).map(sharedEntry) : [...exams, ...realEvents, ...classroomDated]);
+  get('day-task').hidden = sharedView;
+  const personal = planner.update([...exams, ...realEvents, ...classroomDated], month);
+  clearTimeout(deadlineTimer);
+  let deadline = planner.nextDeadline(current);
+  for (const row of [...exams, ...realEvents, ...classroomDated]) {
+    if (row.date && !row.allDay && row.date >= current) deadline = Math.min(deadline, +row.date);
+  }
+  // Midnight already handles longer waits and all-day events.
+  if (deadline - current < 26 * 3600000) {
+    deadlineTimer = setTimeout(render, Math.max(50, deadline - Date.now() + 50));
+  }
+  renderCalendar(sharedView ? (group?.events || []).map(sharedEntry) : [...exams, ...realEvents, ...classroomDated, ...personal]);
 }
 
+try { paintCampus(); } catch { get('valley').hidden = true; }
+const planner = createPlanner();
 const sections = [...document.querySelectorAll('nav button')];
 for (const button of sections) {
   button.addEventListener('click', () => {
+    get('page-title').textContent = button.textContent.trim();
     const changed = button.getAttribute('aria-current') !== 'page';
     for (const entry of sections) {
       const isCurrent = button === entry;
@@ -1960,7 +2496,8 @@ for (const button of sections) {
       if (isCurrent) entry.setAttribute('aria-current', 'page');
       else entry.removeAttribute('aria-current');
     }
-    if (changed && window.matchMedia('(max-width: 42rem)').matches) window.scrollTo(0, 0);
+    if (changed) window.scrollTo(0, 0);
+    if (changed && button.dataset.page === 'plan') { render(); planner.sync(); refreshExams(); }
     if (button.dataset.page === 'settings') prepareClassroom();
     if (changed && ['exams', 'calendar'].includes(button.dataset.page)) refreshExams();
     if (changed && button.dataset.page === 'calendar') refreshShared();
@@ -1972,8 +2509,30 @@ function changeMonth(step) {
   selected = month;
   render();
 }
+function selectCalendarDate(date) {
+  selected = date;
+  month = new Date(date.getFullYear(), date.getMonth(), 1);
+  render();
+  get('days').querySelector('[aria-pressed="true"]')?.focus();
+}
+get('calendar-today').onclick = () => selectCalendarDate(new Date());
+get('days').addEventListener('keydown', event => {
+  const delta = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+  if (!event.target.dataset.date || !Object.hasOwn(delta, event.key) || event.altKey || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  selectCalendarDate(shiftedDay(new Date(event.target.dataset.date + 'T12:00'), delta[event.key]));
+});
 get('previous').addEventListener('click', () => changeMonth(-1));
 get('next').addEventListener('click', () => changeMonth(1));
+get('delivery-search').oninput = render;
+get('delivery-source').onchange = render;
+get('delivery-clear').onclick = () => {
+  get('delivery-search').value = '';
+  get('delivery-source').value = '';
+  get('pending').checked = false;
+  render();
+  get('delivery-search').focus();
+};
 get('pending').addEventListener('change', render);
 get('events-week').addEventListener('change', render);
 get('events-month').addEventListener('change', render);
@@ -2008,9 +2567,12 @@ function applyMoodleSnapshot(data, { cached = false } = {}) {
       const assignmentId = /^\d{1,18}$/.test(rawId) ? rawId : null;
       const state = assignmentId ? data.assignments?.[assignmentId] : null;
       const details = assignmentId ? data.taskDetails?.[assignmentId] : null;
+      const precise = assignmentId && Number.isSafeInteger(item.startsAt) &&
+        Math.abs(item.startsAt - date.getTime()) < 36 * 3600000;
       events.push({
-        date, title: item.title, allDay: true, kind: 'moodle', assignmentId,
-        course: typeof details?.course === 'string' ? details.course : '',
+        date: precise ? new Date(item.startsAt) : date, title: item.title, allDay: !precise, kind: 'moodle', assignmentId,
+        course: typeof details?.course === 'string' && details.course ? details.course :
+          typeof item.course === 'string' ? item.course : '',
         opens: typeof details?.opens === 'string' ? details.opens : '',
         due: typeof details?.due === 'string' ? details.due : '',
         closes: typeof details?.closes === 'string' ? details.closes : '',
@@ -2053,14 +2615,15 @@ function restorePrivateCalendar() {
   privateCalendar = null;
   try {
     const saved = JSON.parse(localStorage.getItem(personalKey(privateCalendarPrefix + privateServer)) || 'null');
-    if (saved?.refresh?.status === 'ok' && applyMoodleSnapshot(saved, { cached: true })) {
+    if (saved?.refresh?.status === 'ok' && Number.isFinite(saved.refresh.checkedAt)) {
       privateCalendar = saved;
+      if (!applyMoodleSnapshot(saved, { cached: true })) privateCalendar = null;
     }
   } catch {}
 }
 
-function savePrivateCalendar(data) {
-  if (data?.refresh?.status !== 'ok' || !Array.isArray(data.months) || !data.months.length ||
+function mergeCalendar(data) {
+  if (!Array.isArray(data.months) || !data.months.length ||
       !data.months.every(month => month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month.month) &&
         Number.isFinite(month.updatedAt) && Array.isArray(month.events))) return false;
   const months = new Map((privateCalendar?.months || []).map(month => [month.month, month]));
@@ -2075,7 +2638,14 @@ function savePrivateCalendar(data) {
     taskDetails: Object.fromEntries(Object.entries(taskDetails).filter(([id]) => ids.has(id))),
     refresh: data.refresh
   };
-  if (!applyMoodleSnapshot(snapshot)) return false;
+  return snapshot;
+}
+
+function savePrivateCalendar(data) {
+  if (data?.refresh?.status !== 'ok') return false;
+  if (!Number.isFinite(data.refresh.checkedAt)) return false;
+  const snapshot = mergeCalendar(data);
+  if (!snapshot || !applyMoodleSnapshot(snapshot)) return false;
   if (privateCalendar) {
     const alreadySeen = new Set(privateCalendar.months.flatMap(month => month.events.map(item => item?.assignmentId)));
     const newTasks = new Set(data.months.flatMap(month => month.events.map(item => item?.assignmentId))
@@ -2093,12 +2663,14 @@ function savePrivateCalendar(data) {
     try { localStorage.setItem(personalKey(privateCalendarPrefix + privateServer), JSON.stringify(snapshot)); } catch {}
   }
   privateCalendar = snapshot;
+  moodleReadError = false;
+  get('inbox-status').textContent = 'Última lectura · ' + shortDate.format(snapshot.refresh.checkedAt);
   return true;
 }
 
 function checkPrivateCalendar() {
   clearTimeout(privateCheckTimer);
-  if (!privateServer || privateRequest) return;
+  if (!privateServer || privateRequest || navigator.onLine === false) return;
   if (activeAccount && activeAccount.expires <= Date.now()) {
     endMoodleSession('Tu sesión ha caducado. Vuelve a entrar con Moodle.');
     return;
@@ -2123,18 +2695,31 @@ async function queryPrivateServer(automatic = false) {
   const request = new AbortController();
   privateRequest = request;
   lastAutoAttempt = Date.now();
-  get('account-status').textContent = 'Comprobando Moodle desde el servidor privado…';
+  get('account-status').textContent = localEducaAnd ? 'Consultando Moodle desde este equipo…' : 'Comprobando Moodle desde el servidor privado…';
+  get('inbox-status').textContent = privateCalendar ? 'Actualizando la copia guardada…' : 'Consultando Moodle…';
   get('moodle-sync').textContent = 'Cargando el calendario de Moodle…';
   try {
-    const response = await fetch(privateServer + (automatic ? '/api/auto-sync' : '/api/sync'), {
+    const read = preview => fetch(privateServer + (automatic ? '/api/auto-sync' : '/api/sync'), {
       method: 'POST',
-      headers: { Authorization: 'Bearer ' + privatePassword },
+      headers: {
+        Authorization: 'Bearer ' + privatePassword,
+        Accept: preview ? 'application/vnd.agenda.preview+json' : 'application/json'
+      },
       signal: AbortSignal.any([request.signal, AbortSignal.timeout(150000)]),
       credentials: 'omit',
       redirect: 'error'
     });
-    const data = await response.json();
+    let response = await read(true);
+    let data = await response.json();
     if (request.signal.aborted) return;
+    if (response.status === 202 && data.refresh?.status === 'preview') {
+      const preview = mergeCalendar(data);
+      if (preview) applyMoodleSnapshot(preview);
+      get('inbox-status').textContent = 'Comprobando los estados de entrega…';
+      response = await read(false);
+      data = await response.json();
+      if (request.signal.aborted) return;
+    }
     if (!response.ok) {
       if (response.status === 401) {
         if (activeAccount) {
@@ -2152,6 +2737,9 @@ async function queryPrivateServer(automatic = false) {
     if (!request.signal.aborted) {
       const status = error.name === 'Error' ? error.message : 'No se pudo conectar con el servidor privado.';
       const notice = status + (privateCalendar ? ' Se mantienen los datos guardados.' : '');
+      moodleReadError = true;
+      if (privateCalendar) applyMoodleSnapshot(privateCalendar, { cached: true });
+      get('inbox-status').textContent = notice;
       get('account-status').textContent = notice;
       get('moodle-sync').textContent = notice;
       if (!get('task-sync-status').hidden) get('task-sync-status').textContent = notice;
@@ -2170,7 +2758,12 @@ function loginMessage(text) {
   status.hidden = !text;
 }
 
+get('profile').onclick = () => {
+  if (activeAccount || privatePassword) sections.find(button => button.dataset.page === 'settings').click();
+  else openLoginDialog();
+};
 function showMoodleSession() {
+  get('profile').textContent = activeAccount || privatePassword ? 'Mi cuenta' : 'Entrar con Moodle';
   get('moodle-login').hidden = Boolean(activeAccount);
   get('active-remember-label').hidden = !activeAccount;
   try {
@@ -2214,6 +2807,8 @@ get('active-remember').addEventListener('change', event => {
 
 function resetCalendarView() {
   resetClassroom();
+  get('delivery-search').value = '';
+  get('delivery-source').value = '';
   get('personal-view').checked = true;
   get('shared-choice').disabled = false;
   clearStudyAnswer();
@@ -2231,6 +2826,7 @@ function resetCalendarView() {
   privateRequest = undefined;
   clearTimeout(privateCheckTimer);
   lastAutoAttempt = 0;
+  moodleReadError = false;
   lastAiCheck = 0;
   aiRun++;
   privateCalendar = null;
@@ -2268,7 +2864,7 @@ function endMoodleSession(text, forget = false) {
   get('sync-tasks').hidden = true;
   get('account-status').textContent = '';
   get('moodle-sync').textContent = 'Entra con tu cuenta de Moodle para sincronizar el calendario.';
-  if (!resumeDialog.open) openLoginDialog();
+  if (!rememberedAccount && !forget && !resumeDialog.open) openLoginDialog();
   loginMessage(text);
   if (rememberedAccount) restorePrivateCalendar();
   if (!forget) resumeDeviceLogin();
@@ -2276,7 +2872,8 @@ function endMoodleSession(text, forget = false) {
 
 get('open-moodle-login').addEventListener('click', () => {
   document.querySelector('nav button[data-page="settings"]').click();
-  get('moodle-username').focus();
+  if (filePreview) openLoginDialog();
+  else get('moodle-username').focus();
 });
 
 const resumeDialog = get('resume-dialog');
@@ -2288,9 +2885,9 @@ let attemptedDeviceLogin = false;
 let credentialRequest;
 let submittingSavedLogin = false;
 const autofillButton = get('moodle-autofill');
-const canChoosePassword = Boolean(globalThis.PasswordCredential && navigator.credentials?.get);
+const canChoosePassword = !filePreview && Boolean(globalThis.PasswordCredential && navigator.credentials?.get);
 autofillButton.hidden = !canChoosePassword;
-get('moodle-autofill-hint').hidden = canChoosePassword;
+get('moodle-autofill-hint').hidden = filePreview || canChoosePassword;
 
 function cancelCredentialRequest() {
   credentialRequest?.abort();
@@ -2348,10 +2945,12 @@ function openLoginDialog() {
   get('resume-fields').append(loginForm, loginStatus);
   loginMessage('');
   resumeDialog.showModal();
-  get('moodle-username').focus();
+  get(filePreview ? 'close-resume' : 'moodle-username').focus();
 }
 get('resume-moodle').addEventListener('click', openLoginDialog);
-get('close-resume').addEventListener('click', () => resumeDialog.close());
+get('close-resume').addEventListener('click', () => {
+  resumeDialog.close();
+});
 resumeDialog.addEventListener('close', () => {
   cancelCredentialRequest();
   loginFormHome.insertBefore(loginForm, get('moodle-logout'));
@@ -2361,10 +2960,12 @@ resumeDialog.addEventListener('close', () => {
 
 get('moodle-login').addEventListener('submit', async event => {
   event.preventDefault();
+  if (filePreview) return;
   const button = loginForm.querySelector('button[type="submit"]');
   if (button.disabled) return;
   cancelCredentialRequest();
-  const offerToSave = !submittingSavedLogin && globalThis.PasswordCredential && navigator.credentials?.store;
+  const automaticLogin = submittingSavedLogin;
+  const offerToSave = get('remember-session').checked && !automaticLogin && globalThis.PasswordCredential && navigator.credentials?.store;
   const username = get('moodle-username').value.trim();
   const password = get('moodle-password').value;
   const remember = get('remember-session').checked;
@@ -2388,8 +2989,8 @@ get('moodle-login').addEventListener('submit', async event => {
       }
       throw new Error('No se pudo conectar con el servidor de Moodle.');
     }
-    const { accountId, token, expires, calendar, backgroundOwner } = await response.json();
-    const entry = { accountId, token, expires, backgroundOwner: backgroundOwner === true };
+    const { accountId, token, expires, calendar, backgroundOwner, localOnly } = await response.json();
+    const entry = { accountId, token, expires, localOnly: localOnly === true, backgroundOwner: backgroundOwner === true };
     if (!validAccount(entry)) {
       throw new Error('El servidor no devolvió una sesión válida.');
     }
@@ -2413,7 +3014,7 @@ get('moodle-login').addEventListener('submit', async event => {
     showMoodleSession();
     get('moodle-login').reset();
     restorePrivateCalendar();
-    if (calendar) savePrivateCalendar(calendar);
+    if (calendar && (!privateCalendar || calendar.refresh?.checkedAt > privateCalendar.refresh.checkedAt)) savePrivateCalendar(calendar);
     loginMessage(entry.backgroundOwner ? 'Sesión iniciada. La cuenta se actualiza también con el dispositivo apagado.' : 'Sesión de Moodle iniciada.');
     if (offerToSave) {
       try {
@@ -2422,9 +3023,10 @@ get('moodle-login').addEventListener('submit', async event => {
     }
     get('sync-now').hidden = false;
     get('sync-tasks').hidden = false;
-    checkPrivateCalendar();
+    if (!calendar) queryPrivateServer(true);
+    else checkPrivateCalendar();
     if (resumeDialog.open) resumeDialog.close();
-    else sections.find(button => button.dataset.page === get('start-page').value).click();
+    if (!automaticLogin) sections.find(button => button.dataset.page === 'plan').click();
   } catch (error) {
     loginMessage(error.name === 'Error' ? error.message : 'No se pudo conectar con el servidor de Moodle.');
   } finally {
@@ -2530,7 +3132,8 @@ if (localEducaAnd || location.origin === 'http://127.0.0.1:8765' ||
     get('sync-now').hidden = false;
     get('sync-tasks').hidden = false;
     restorePrivateCalendar();
-    checkPrivateCalendar();
+    if (privatePassword && navigator.onLine !== false) queryPrivateServer(true);
+    else checkPrivateCalendar();
   } else if (accountMode !== 'moodle') {
     window.postMessage({ type: 'agenda-campus:request-moodle-snapshots' }, location.origin);
   }
@@ -2622,7 +3225,7 @@ get('rest-read').addEventListener('click', async () => {
     if (request.signal.aborted) return;
     restTasks = tasks;
     get('rest-status').textContent = 'Consulta completada. Tareas con fecha: ' + (tasks.length - undated) +
-      '. Sin fecha: ' + undated + '. Puedes ver las fechas en Tareas y Calendario.' +
+      '. Sin fecha: ' + undated + '. Puedes ver las fechas en Entregas y Calendario.' +
       (warnings ? ' Moodle ha indicado que la lista puede estar incompleta.' : '');
   } catch (error) {
     if (request.signal.aborted) return;
@@ -2696,6 +3299,8 @@ get('exam-form').addEventListener('submit', event => {
   if (!Number.isFinite(+date)) return;
   const item = { id: Date.now().toString(36) + Math.random().toString(36).slice(2),
     kind: 'exam', title, course: get('course').value.trim(), date };
+  const simultaneous = exams.find(exam => +exam.date === +date);
+  if (simultaneous && !window.confirm('Ya tienes «' + simultaneous.title + '» a esa hora. ¿Guardar otro examen?')) return;
   if (save([...exams, item])) toggleForm(false);
 });
 render();
@@ -2712,6 +3317,9 @@ function refreshAtMidnight() {
 refreshAtMidnight();
 refreshExams();
 window.addEventListener('online', refreshExams);
+window.addEventListener('online', () => {
+  if (privatePassword && !privateRequest) queryPrivateServer(true);
+});
 window.addEventListener('focus', refreshExams);
 window.addEventListener('focus', () => { if (!get('calendar').hidden) refreshShared(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshExams(); });
@@ -2727,9 +3335,14 @@ function openAccountLink() {
 }
 sections.find(button => button.dataset.page === get('start-page').value).click();
 openAccountLink();
-if (!activeAccount && !privatePassword) openLoginDialog();
+
 document.documentElement.classList.remove('starting');
 window.addEventListener('hashchange', openAccountLink);
+if ('serviceWorker' in navigator && location.protocol === 'https:' && location.hostname.endsWith('.github.io')) {
+  navigator.serviceWorker.register('./moodle-push.js').catch(() => {
+    console.warn('Agenda Campus no pudo preparar el acceso sin conexión.');
+  });
+}
 resumeDeviceLogin();
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {

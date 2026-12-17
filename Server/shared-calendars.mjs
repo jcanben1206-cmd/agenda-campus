@@ -12,6 +12,7 @@ let schema;
 const setup = `CREATE TABLE IF NOT EXISTS agenda_groups (
   id uuid PRIMARY KEY, title text NOT NULL, owner_id text NOT NULL, owner_name text NOT NULL
 );
+CREATE INDEX IF NOT EXISTS agenda_groups_owner ON agenda_groups(owner_id);
 CREATE TABLE IF NOT EXISTS agenda_group_members (
   group_id uuid REFERENCES agenda_groups ON DELETE CASCADE, account_id text NOT NULL,
   accepted boolean NOT NULL DEFAULT false, PRIMARY KEY (group_id, account_id)
@@ -60,7 +61,7 @@ export async function sharedCalendars(account, username, input) {
     } else if (action === 'event') {
       const title = field(input.title, 100, 'Escribe un título de hasta 100 caracteres.');
       if (typeof input.date !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(input.date) ||
-          !Number.isFinite(Date.parse(input.date))) throw new CalendarError(400, 'Introduce una fecha y una hora válidas.');
+          !Number.isFinite(Date.parse(input.date)) || new Date(input.date).toISOString() !== input.date) throw new CalendarError(400, 'Introduce una fecha y una hora válidas.');
       result = await pool.query(`INSERT INTO agenda_group_events(id,group_id,title,due,author_id)
         SELECT $3,g.id,$4,$5,$2 FROM agenda_groups g WHERE g.id=$1 AND (g.owner_id=$2 OR EXISTS
         (SELECT 1 FROM agenda_group_members m WHERE m.group_id=g.id AND m.account_id=$2 AND accepted))`,

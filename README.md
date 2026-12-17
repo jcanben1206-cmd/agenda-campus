@@ -1,5 +1,19 @@
 # Agenda Campus
 
+## Abrir la agenda local en Linux
+
+Desde la carpeta del proyecto ejecuta `./abrir.sh`. Mantén abierta la terminal mientras usas [Agenda Campus](http://127.0.0.1:8772/). Si cambias el servidor, detén el proceso anterior con Ctrl+C y vuelve a ejecutar el script. Se necesita Node.js 22.16 o posterior y npm para instalar las dependencias.
+
+Entra con Moodle Sevilla. Al abrir la agenda con una sesión válida, verás la última lectura guardada mientras se actualizan los datos. La primera respuesta puede contener fechas pendientes de verificación. Si la sesión de EducaAnd caduca o se reinicia el servidor, puede hacer falta volver a entrar.
+
+- **Preparar** crea una tarea personal con pasos editables. Entrega el trabajo en Moodle y comprueba allí su estado.
+- **Exámenes** permite distribuir repasos y anotar resultados. En **Mi plan → Notas** puedes simular la siguiente calificación con los pesos de tu asignatura.
+- **Mi plan** incluye horarios para varios días, sesiones de concentración y filtros por plazo, duración o prioridad. Ctrl+K abre la búsqueda general.
+
+Con una sesión local y sin `EXAMS_DATABASE_URL`, el servidor usa SQLite en `~/.local/share/agenda-campus/agenda.sqlite` o en `$XDG_DATA_HOME/agenda-campus/agenda.sqlite`. Conserva el plan y los exámenes por cuenta. Cerrar sesión mantiene esos registros en el equipo. Las agendas compartidas requieren PostgreSQL. Como invitado los datos se guardan en el navegador. Los archivos exportados pueden contener notas y apuntes personales.
+
+Para ejecutar las pruebas desde la raíz con las dependencias instaladas usa `node --test Server/*.test.mjs Server/*.test.cjs`. Las pruebas usan datos ficticios y bases temporales.
+
 ## Google Classroom en la web
 
 En **Ajustes → Google Classroom**, pulsa **Conectar con Google** y selecciona tu cuenta de alumno. También puedes acceder desde la pantalla inicial con **Usar Google Classroom**. En **Tareas** verás la asignatura, el plazo y el estado de cada entrega. El título abre la actividad en Classroom. Las actividades con plazo aparecen en tu calendario personal y las demás en **Sin fecha límite**. Pulsa **Actualizar Classroom** para consultar los cambios. Al recargar la página o desconectar Classroom se borran de la memoria de la página las tareas de Google y el token.

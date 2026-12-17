@@ -21,6 +21,7 @@ const allowed = url => !url.username && !url.password && (
 );
 
 export class EducaAndUnconfirmed extends Error {}
+class CalendarFormatError extends Error {}
 
 export function loginFailure(error) {
   const code = error?.cause?.code;
@@ -145,33 +146,41 @@ export class MoodleSession {
     const loginErrors = ['requireloginerror', 'invalidsesskey', 'servicerequireslogin', 'servicerequiresloginwantsurl'];
     if (loginErrors.includes(rows?.errorcode) || (Array.isArray(rows) && rows.some(row =>
       loginErrors.includes(row?.exception?.errorcode)))) throw new MoodleLoginRequired();
-    if (!Array.isArray(rows) || rows.length !== dates.length) throw new Error('Respuesta incompleta del calendario.');
+    if (rows?.errorcode || (Array.isArray(rows) && rows.some(row => row?.error || row?.exception))) {
+      throw new Error('Moodle rechazó la consulta del calendario.');
+    }
+    if (!Array.isArray(rows) || rows.length !== dates.length) throw new CalendarFormatError('Respuesta incompleta del calendario.');
     return rows.map((row, index) => {
       const data = row?.data;
       const { year, month } = calls[index].args;
-      if (row.error || data?.date?.year !== year || data.date.mon !== month || !Array.isArray(data.weeks)) {
-        throw new Error('Moodle no confirmó el mes solicitado.');
+      if (data?.date?.year !== year || data.date.mon !== month || !Array.isArray(data.weeks)) {
+        throw new CalendarFormatError('Moodle no confirmó el mes solicitado.');
       }
       const period = year + '-' + String(month).padStart(2, '0');
-      const days = data.weeks.flatMap(week => week.days);
-      if (days.length !== new Date(year, month, 0).getDate()) throw new Error('Calendario mensual incompleto.');
+      const days = data.weeks.flatMap(week => week?.days);
+      if (days.length !== new Date(year, month, 0).getDate()) throw new CalendarFormatError('Calendario mensual incompleto.');
       const events = new Map();
       for (const [i, day] of days.entries()) {
-        if (day?.mday !== i + 1 || !Array.isArray(day.events)) throw new Error('Día de calendario inesperado.');
+        if (day?.mday !== i + 1 || !Array.isArray(day.events)) throw new CalendarFormatError('Día de calendario inesperado.');
         for (const event of day.events) {
           const dayKey = period + '-' + String(day.mday).padStart(2, '0');
           const url = URL.parse(event.url, moodle);
           const id = url?.searchParams.get('id');
-          const assignmentId = url?.origin === moodle && url.pathname === assignmentPath && /^\d{1,18}$/.test(id) ? id : null;
-          if (!Number.isSafeInteger(event.id) || typeof event.name !== 'string') throw new Error('Evento de calendario inesperado.');
-          events.set(dayKey + ':' + event.id, { day: dayKey, title: load(event.name, null, false).text().slice(0, 500), assignmentId });
+          const isDeadline = !event.eventtype || ['due', 'extension'].includes(event.eventtype);
+          const assignmentId = isDeadline && url?.origin === moodle && url.pathname === assignmentPath && /^\d{1,18}$/.test(id) ? id : null;
+          if (!Number.isSafeInteger(event.id) || typeof event.name !== 'string') throw new CalendarFormatError('Evento de calendario inesperado.');
+          const entry = { day: dayKey, title: load(event.name, null, false).text().slice(0, 500), assignmentId };
+          const timestamp = Number(event.timestart);
+          if (assignmentId && Number.isSafeInteger(timestamp) && timestamp > 0) entry.startsAt = timestamp * 1000;
+          if (typeof event.course?.fullname === 'string') entry.course = load(event.course.fullname, null, false).text().slice(0, 250);
+          events.set(dayKey + ':' + event.id, entry);
         }
       }
       return { month: period, events: [...events.values()] };
     });
   }
 
-  async snapshot(previousAssignments = {}, previousDetails = {}) {
+  async snapshot(previousAssignments = {}, previousDetails = {}, onCalendar) {
     const now = new Date();
     const dates = [0, 1].map(offset => new Date(now.getFullYear(), now.getMonth() + offset, 15));
     let months;
@@ -179,25 +188,30 @@ export class MoodleSession {
       if (!this.#sessionKey) await this.authenticate();
       try { months = await this.#apiMonths(dates); }
       catch (error) {
-        if (!(error instanceof MoodleLoginRequired) || !this.password) throw error;
-        this.#sessionKey = undefined;
-        await this.authenticate();
-        months = await this.#apiMonths(dates);
+        if (error instanceof CalendarFormatError) {
+          months = await this.#htmlMonths(dates, false);
+        } else if (error instanceof MoodleLoginRequired && this.password) {
+          this.#sessionKey = undefined;
+          await this.authenticate();
+          months = await this.#apiMonths(dates);
+        } else throw error;
       }
       this.#retryLoginAfter = 0;
     } else {
       months = await this.#htmlMonths(dates);
     }
+    onCalendar?.(months);
     return this.#withTaskDetails(months, previousAssignments, previousDetails);
   }
 
-  async #htmlMonths(dates) {
+  async #htmlMonths(dates, allowLogin = true) {
     const months = [];
     for (const month of dates) {
       const date = month.getFullYear() + '-' + String(month.getMonth() + 1).padStart(2, '0');
       const url = moodle + calendarPath + '?view=month&time=' + Math.floor(+month / 1000);
       let page = await this.page(url);
       if (page.url.pathname !== calendarPath || !page.$('a[href*="/login/logout.php"]').length) {
+        if (!allowLogin) throw new MoodleLoginRequired();
         await this.signIn();
         page = await this.page(url);
       }

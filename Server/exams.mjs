@@ -10,7 +10,8 @@ export function validExamChanges(value) {
     if (change.removed === true) return true;
     return typeof change.title === 'string' && change.title.trim().length > 0 && change.title.length <= 100 &&
       typeof change.course === 'string' && change.course.length <= 80 && typeof change.date === 'string' &&
-      /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(change.date) && Number.isFinite(Date.parse(change.date));
+      /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(change.date) && Number.isFinite(Date.parse(change.date)) &&
+      new Date(change.date).toISOString() === change.date;
   });
 }
 
@@ -19,7 +20,9 @@ export async function syncExams(account, changes) {
   schema ??= pool.query(`CREATE TABLE IF NOT EXISTS agenda_exams (
     account_id text NOT NULL, id text NOT NULL, title text, course text, due timestamptz,
     removed boolean NOT NULL DEFAULT false, PRIMARY KEY (account_id, id)
-  )`).catch(error => { schema = undefined; throw error; });
+  );
+  CREATE INDEX IF NOT EXISTS agenda_exams_active_due ON agenda_exams(account_id, due, id)
+    WHERE NOT removed`).catch(error => { schema = undefined; throw error; });
   await schema;
   const client = await pool.connect();
   try {
